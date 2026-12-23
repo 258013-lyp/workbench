@@ -74,6 +74,8 @@
   .btn-ghost:hover{background:rgba(255,255,255,.32)}
   .btn-primary{background:var(--primary);color:#fff}
   .btn-primary:hover{background:#5a6fce}
+  .btn:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.4)}
+  .btn:disabled:hover{background:var(--primary)}
   .btn-accent{background:var(--accent);color:#fff}
   .btn-soft{background:var(--primary-soft);color:var(--primary)}
   .btn-line{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -513,6 +515,30 @@
 .cal-jump .mini{flex:1;justify-content:center}
 .empty-cell-add{display:flex;gap:8px;margin-top:10px}
 .empty-cell-add .mini{flex:1;justify-content:center}
+/* ===== 手机端自适应增强（仅窄屏生效，桌面端不变） ===== */
+@media(max-width:768px){
+  html,body{overflow-x:clip}
+  .wrap{padding-left:12px;padding-right:12px}
+  header.app{padding:10px 0}
+  .head-row{gap:8px}
+  .wrap.head-row{padding-bottom:0}
+  .head-actions{flex:1 1 100%;flex-wrap:wrap;gap:6px}
+  .head-actions .btn{flex:1 1 calc(50% - 3px);justify-content:center;padding:8px 6px;font-size:13px;min-height:38px;white-space:nowrap}
+  .toolbar>.search{flex:1 1 100%;min-width:0}
+  .toolbar .select,.toolbar .btn{flex:1 1 auto;min-width:0}
+  .tabbar{padding-left:4px;padding-right:4px;gap:2px}
+  .tab{flex:1 1 0;min-width:0;gap:3px;padding:8px 2px;font-size:11px;min-height:46px;white-space:nowrap}
+  .tab svg{width:15px;height:15px;flex:none}
+  .tab-badge{min-width:14px;height:14px;padding:0 3px;margin-left:1px;font-size:10px}
+  .row2{grid-template-columns:1fr}
+  .modal-actions .btn{flex:1;justify-content:center}
+  .modal{max-height:90vh}
+  .item-actions .mini{flex:1 1 auto;justify-content:center;min-height:40px}
+}
+@media(max-width:360px){
+  .tab{font-size:10px}
+  .tab svg{width:13px;height:13px}
+}
 </style>
 </head>
 <body>
@@ -577,9 +603,6 @@
     </button>
     <button class="tab" data-tab="materials" onclick="switchTab('materials')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>素材库
-    </button>
-    <button class="tab" data-tab="stickers" onclick="switchTab('stickers')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L3 13V3h10l7.59 7.59a2 2 0 0 1 0 2.82z"/><path d="M7.5 7.5h.01"/></svg>公众号贴图
     </button>
     <button class="tab" data-tab="data" onclick="switchTab('data')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>数据看板
@@ -673,28 +696,6 @@
     <div class="lib-stats" id="matStats"></div>
     <div id="matFunnel"></div>
     <div class="list" id="materialList"></div>
-  </section>
-
-  <!-- ===== 公众号贴图（独立模块，与素材库互不关联） ===== -->
-  <section class="panel" id="panel-stickers">
-    <div class="banner">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L3 13V3h10l7.59 7.59a2 2 0 0 1 0 2.82z"/><path d="M7.5 7.5h.01"/></svg>
-      公众号贴图是你攒的「推文弹药」：把正文里能直接引用的金句存进来，做选题时随手取用。它与素材库完全独立——不共享合集、不互相查重、也不串入作品与灵感。
-    </div>
-    <div class="toolbar">
-      <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-        <input id="stickerSearch" placeholder="搜索主文案 / 正文 / 备注 / 标签…" oninput="renderStickers()">
-      </div>
-      <select class="select" id="stickerSceneFilter" onchange="renderStickers()">
-        <option value="">全部用途</option>
-        <option value="quote">正文金句</option>
-      </select>
-      <button class="btn btn-primary" onclick="openStickerModal()">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>存贴图文案
-      </button>
-    </div>
-    <div class="list" id="stickerList"></div>
   </section>
 
   <!-- ===== 数据复盘 ===== -->
@@ -809,11 +810,6 @@ const STATUS = ['灵感','选题中','已排期','已发布'];
 const STATUS_CLASS = ['st-0','st-1','st-2','st-3'];
 const MAT_TYPES = ['歌词','金句','其它'];
 const MAT_TYPE_DEFAULT = {碎语:'金句',心事:'金句',留声:'歌词'};
-/* 公众号贴图：独立分类维度，与 COLLECTIONS 完全无关，仅用于贴图库自身的用途归类 */
-const STICKER_SCENES = [
-  {key:'quote', name:'正文金句', color:'#7C8FE0', desc:'正文里可引用的高光句子'},
-];
-function sceneOf(key){ return STICKER_SCENES.find(c=>c.key===key) || STICKER_SCENES[STICKER_SCENES.length-1]; }
 const TAG_FETCHED = '2026-08-25';
 const TAG_BASE = {
   '抖音':{ 碎语:['治愈系','人间清醒','成长','碎碎念','生活感悟','反焦虑','松弛感','慢生活'], 心事:['情感共鸣','遗憾','心动','释然','深夜emo','未说出口的话','孤独患者'], 留声:['治愈歌单','单曲循环','歌词文案','我的宝藏歌曲','耳机里的世界','深夜音乐'] },
@@ -1244,7 +1240,7 @@ function HOT_SEED(){
 }
 
 /* ============ 状态 ============ */
-let state = { works:[], ideas:[], materials:[], stickers:[], hotTopics:[], tagPool:[], activeCol:null, liveHot:{}, activeHotPlat:'all', fiveColIdeas:{}, inspire:[] };
+let state = { works:[], ideas:[], materials:[], hotTopics:[], tagPool:[], activeCol:null, liveHot:{}, activeHotPlat:'all', fiveColIdeas:{}, inspire:[] };
 let curTab = 'works';
 let editing = null; // {type, id}
 let cloud = loadCloud();
@@ -1303,7 +1299,7 @@ function load(){
     try{ save(); }catch(e){}
   } else {
     state = {
-      works: safeArr(d.works), ideas: safeArr(d.ideas), materials: safeArr(d.materials), stickers: safeArr(d.stickers),
+      works: safeArr(d.works), ideas: safeArr(d.ideas), materials: safeArr(d.materials),
       hotTopics: safeArr(d.hotTopics), tagPool: safeArr(d.tagPool),
       activeCol: d.activeCol||null, tagUpdated: d.tagUpdated||null,
       liveHot: d.liveHot||{}, activeHotPlat: d.activeHotPlat||'all', fiveColIdeas: d.fiveColIdeas||{}, inspire: d.inspire||[]
@@ -1356,11 +1352,6 @@ function sampleData(){
       {id:uid(),collection:'留声',type:'歌词',content:'这一路上走走停停，顺着少年漂流的痕迹。',author:'《起风了》- 买辣椒也用券',tags:['青春','成长'],used:true,note:'已配「那一年的夏天」',createdAt:Date.now()},
       {id:uid(),collection:'碎语',type:'金句',content:'城市的灯火，也是一种陪伴。',author:'生活观察',tags:['治愈','城市','孤独'],used:false,note:'深夜散步灵感，待开主题',createdAt:Date.now()},
       {id:uid(),collection:'心事',type:'金句',content:'有些话放在心里，就成了永远的遗憾。',author:'',tags:['遗憾','心动'],used:true,note:'已配《晚安》做一期',createdAt:Date.now()},
-    ],
-    stickers:[
-      {id:uid(),scene:'quote',title:'所谓成长，就是把哭声调成静音的过程',content:'正文里可用：我们都在学着体面地告别情绪。',tags:['成长','金句'],note:'正文金句，配故事型推文',used:false,createdAt:Date.now()},
-      {id:uid(),scene:'quote',title:'城市的灯火，也是一种陪伴',content:'深夜散步灵感，适合情绪类正文引用。',tags:['治愈','城市'],note:'正文金句',used:false,createdAt:Date.now()},
-      {id:uid(),scene:'quote',title:'有些话放在心里，就成了永远的遗憾',content:'适合情感类正文引用。',tags:['遗憾','心动'],note:'正文金句',used:false,createdAt:Date.now()},
     ]
   };
 }
@@ -2627,9 +2618,8 @@ function setColFilter(kind, key){
   if(kind==='work'){ state.workColFilter = (state.workColFilter===key)? '' : key; renderWorks(); }
   else { state.matColFilter = (state.matColFilter===key)? '' : key; renderMaterials(); }
 }
-/* ============ 公众号贴图（独立模块，与素材库不关联） ============ */
 /* 文本相似度：归一化（仅保留中文/字母/数字、转小写）后，用「包含」+「字符二元组重叠」判断，
-   避免只因标点差异、少数字/词差异或词序微调就把重复贴图文案漏掉 */
+   避免只因标点差异、少数字/词差异或词序微调就把重复素材漏掉 */
 function normCmp(s){
   return (s||'').toLowerCase().replace(/[^\u4e00-\u9fa5a-z0-9]/g,'');
 }
@@ -2647,98 +2637,6 @@ function textSim(a,b){
   const jaccard = union? inter/union : 0;
   return Math.max(contain, jaccard);
 }
-/* 贴图查重：仅在贴图库内部比对，绝不串入素材库（相似即提醒，不要求完全一致） */
-function findSimilarSticker(inputTitle, excludeId){
-  const c=normCmp(inputTitle);
-  if(c.length<2) return [];
-  return state.stickers.filter(s=>{
-    if(s.id===excludeId) return false;
-    return Math.max(textSim(inputTitle, s.title), textSim(inputTitle, s.content)) >= 0.6;
-  });
-}
-function renderStickers(){
-  const box=document.getElementById('stickerList');
-  if(!box) return;
-  const q=(document.getElementById('stickerSearch').value||'').trim().toLowerCase();
-  const sf=document.getElementById('stickerSceneFilter').value;
-  let list=state.stickers.slice();
-  if(sf) list=list.filter(s=>s.scene===sf);
-  if(q) list=list.filter(s=>
-    (s.title||'').toLowerCase().includes(q) ||
-    (s.content||'').toLowerCase().includes(q) ||
-    (s.note||'').toLowerCase().includes(q) ||
-    (s.tags||[]).join(' ').toLowerCase().includes(q)
-  );
-  list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  if(!list.length){
-    box.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L3 13V3h10l7.59 7.59a2 2 0 0 1 0 2.82z"/><path d="M7.5 7.5h.01"/></svg><div>'+(q?'没有匹配的贴图文案':'还没有贴图，点「存贴图文案」攒一句正文金句')+'</div></div>';
-    return;
-  }
-  box.innerHTML=list.map(s=>{
-    const c=sceneOf(s.scene);
-    return `<div class="item">
-      <div class="item-top">
-        <span class="col-tag" style="background:${c.color}">${c.name}</span>
-        <p class="item-title">${s.used?'✅ ':''}${esc(s.title)}</p>
-        ${s.used?`<span class="st st-3">已用</span>`:`<span class="st st-0">未用</span>`}
-      </div>
-      ${s.content?`<div class="item-sub">正文：${esc(s.content)}</div>`:''}
-      <div class="item-meta">
-        ${(s.tags||[]).map(t=>`<span class="chip chip-tag">#${esc(t)}</span>`).join('')}
-        ${s.note?`<span class="chip chip-tag" style="background:var(--accent-soft);color:var(--orange)">💡 ${esc(s.note)}</span>`:''}
-      </div>
-      <div class="item-actions">
-        <button class="mini" onclick="act('toggleStickerUsed','${encId(s.id)}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>${s.used?'标记未用':'标记已用'}</button>
-        <button class="mini" onclick="act('openStickerModal','${encId(s.id)}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16 4l4 4-11 11-4 1 1-4z"/></svg>编辑</button>
-        <button class="mini" onclick="act('delSticker','${encId(s.id)}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>删除</button>
-      </div>
-    </div>`;
-  }).join('');
-}
-function openStickerModal(id){
-  editing={type:'sticker',id:id||null};
-  const s=id? state.stickers.find(x=>x.id===id):null;
-  const sceneOpts=STICKER_SCENES.map(c=>`<option value="${c.key}" ${(s&&s.scene===c.key)||(!s&&c.key==='quote')?'selected':''}>${c.name}</option>`).join('');
-  const html=`
-    <h3>${s?'编辑贴图文案':'存一条贴图文案'} <span style="font-size:12px;font-weight:500;color:var(--ink2)">· 公众号贴图</span></h3>
-    <div class="warn-box" id="stickerWarn"></div>
-    <div class="field"><label>用途分类</label><select id="s_scene">${sceneOpts}</select></div>
-    <div class="field"><label>文案主标题（金句一句话）</label><textarea id="s_title" placeholder="如：别让今天的情绪，赔上明天的运气" oninput="liveStickerCheck()">${s?esc(s.title):''}</textarea></div>
-    <div class="field"><label>正文 / 完整文案（可选）</label><textarea id="s_content" placeholder="正文里要展开的完整文案或说明…" oninput="liveStickerCheck()">${s?esc(s.content):''}</textarea></div>
-    <div class="field"><label>主题标签（逗号分隔）</label><input id="s_tags" value="${s?(s.tags||[]).join(', '):''}" placeholder="如：治愈, 标题, 成长"></div>
-    <div class="field"><label>备注 / 用法（可选）</label><input id="s_note" value="${s?esc(s.note):''}" placeholder="适合哪类账号 / 怎么用…"></div>
-    <div class="field"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="s_used" ${s&&s.used?'checked':''} style="width:16px;height:16px;accent-color:var(--primary)"> 已用于推文</label></div>
-    <div class="modal-actions">
-      <button class="btn btn-line" onclick="closeModal()">取消</button>
-      <button class="btn btn-primary" onclick="saveSticker()">${s?'保存':'存入贴图库'}</button>
-    </div>`;
-  openModal(html);
-  if(s) liveStickerCheck();
-}
-function liveStickerCheck(){
-  const title=document.getElementById('s_title').value;
-  const content=document.getElementById('s_content')? document.getElementById('s_content').value:'';
-  const hits=findSimilarSticker(title+'\n'+content,editing.id);
-  const box=document.getElementById('stickerWarn');
-  if(hits.length){ box.classList.add('show'); box.innerHTML='<b>⚠ 贴图库已有相似文案：</b><br>'+hits.map(h=>'• '+esc(h.title)+(h.content?'（'+esc(h.content).slice(0,24)+(h.content.length>24?'…':'')+'）':'')).join('<br>'); }
-  else box.classList.remove('show');
-}
-function saveSticker(){
-  const g=id=>document.getElementById(id).value;
-  const rec={ scene:g('s_scene'), title:g('s_title').trim(), content:g('s_content').trim(),
-    tags:g('s_tags').split(',').map(x=>x.trim()).filter(Boolean),
-    note:g('s_note').trim(), used:document.getElementById('s_used').checked };
-  if(!rec.title){ alert('请填写文案主标题'); return; }
-  if(editing.id){ const i=state.stickers.findIndex(x=>x.id===editing.id); state.stickers[i]={...state.stickers[i],...rec}; }
-  else { rec.id=uid(); rec.createdAt=Date.now(); state.stickers.unshift(rec); }
-  save(); closeModal(); renderStickers();
-}
-function toggleStickerUsed(id){
-  const s=state.stickers.find(x=>x.id===id); if(!s)return;
-  s.used=!s.used; save(); renderStickers();
-}
-function delSticker(id){ if(!confirm('确定删除这条贴图文案？'))return; state.stickers=state.stickers.filter(x=>x.id!==id); save(); renderStickers(); }
-
 /* ============ 素材库 ============ */
 function renderMaterials(){
   searchClearToggle('mat');
@@ -2827,7 +2725,7 @@ function openMaterialModal(id, defaultCol){
     <div class="field"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="m_used" ${m&&m.used?'checked':''} style="width:16px;height:16px;accent-color:var(--primary)"> 已用于作品</label></div>
     <div class="modal-actions">
       <button class="btn btn-line" onclick="closeModal()">取消</button>
-      <button class="btn btn-primary" onclick="saveMaterial()">${m?'保存':'存入素材库'}</button>
+      <button class="btn btn-primary" id="m_save" onclick="saveMaterial()">${m?'保存':'存入素材库'}</button>
     </div>`;
   openModal(html);
   document.getElementById('m_col').addEventListener('change',e=>{
@@ -2840,8 +2738,15 @@ function liveMatCheck(){
   const c=document.getElementById('m_content').value;
   const hits=findSimilarMaterial(c,editing.id);
   const box=document.getElementById('matWarn');
-  if(hits.length){ box.classList.add('show'); box.innerHTML='<b>⚠ 素材库已有相似素材：</b><br>'+hits.map(h=>'• '+esc(h.content)+'（'+colOf(h.collection).name+'）').join('<br>'); }
-  else box.classList.remove('show');
+  const btn=document.getElementById('m_save');
+  if(hits.length){
+    box.classList.add('show');
+    box.innerHTML='<b>⚠ 素材库已有相似素材，不能重复保存：</b><br>'+hits.map(h=>'• '+esc(h.content)+'（'+colOf(h.collection).name+'）').join('<br>');
+    if(btn) btn.disabled=true;
+  } else {
+    box.classList.remove('show');
+    if(btn) btn.disabled=false;
+  }
 }
 function saveMaterial(){
   const g=id=>document.getElementById(id).value;
@@ -2849,6 +2754,7 @@ function saveMaterial(){
     author:g('m_author').trim(), tags:g('m_tags').split(',').map(s=>s.trim()).filter(Boolean),
     note:g('m_note').trim(), used:document.getElementById('m_used').checked };
   if(!rec.content){ alert('请填写素材原文'); return; }
+  if(findSimilarMaterial(rec.content, editing.id).length){ liveMatCheck(); return; }
   if(editing.id){ const i=state.materials.findIndex(x=>x.id===editing.id); state.materials[i]={...state.materials[i],...rec}; }
   else { rec.id=uid(); rec.createdAt=Date.now(); state.materials.unshift(rec); }
   syncTagPoolFromSelf(rec.content, rec.author, rec.collection, rec.tags, Date.now()); save(); closeModal(); renderMaterials(); if(document.getElementById('tagSuggest')) refreshTagSuggest();
@@ -3565,7 +3471,7 @@ function delWork(id){ if(!confirm('确定删除这条作品记录？'))return; s
 function delIdea(id){ if(!confirm('确定删除这条灵感？'))return; state.ideas=safeArr(state.ideas).filter(i=>i.id!==id); save(); renderIdeas(); renderToday(); renderCalendar(); updateCalBadge(); }
 
 /* 快速添加：根据当前 tab 打开对应弹窗 */
-function quickAdd(){ if(curTab==='ideas') openIdeaModal(); else if(curTab==='materials') openMaterialModal(null, state.matColFilter); else if(curTab==='stickers') openStickerModal(); else openWorkModal(); }
+function quickAdd(){ if(curTab==='ideas') openIdeaModal(); else if(curTab==='materials') openMaterialModal(null, state.matColFilter); else openWorkModal(); }
 
 /* ============ 云同步（GitHub） ============ */
 function loadCloud(){
@@ -3625,7 +3531,6 @@ function normalizeState(d){
     works: safeArr(d.works),
     ideas: safeArr(d.ideas),
     materials: safeArr(d.materials),
-    stickers: safeArr(d.stickers),
     hotTopics: hot.length?hot:HOT_SEED(),
     tagPool: pool.length?pool:TAG_SEED(),
     activeCol: d.activeCol||null,
@@ -4177,13 +4082,12 @@ function switchTab(tab){
   if(tab==='works') renderWorks();
   if(tab==='ideas') renderIdeas();
   if(tab==='materials') renderMaterials();
-  if(tab==='stickers') renderStickers();
   if(tab==='calendar') renderCalendar();
 }
 
 /* 合集筛选已合并进数量统计条，无需独立下拉 */
 function initFilters(){}
-function renderAll(){ renderToday(); renderWorks(); renderIdeas(); renderMaterials(); renderStickers(); renderData(); renderCalendar(); }
+function renderAll(){ renderToday(); renderWorks(); renderIdeas(); renderMaterials(); renderData(); renderCalendar(); }
 
 /* 内联 onclick 只允许调用 act(动作名, 编码id)，动作白名单在此登记 */
 ACTIONS.openWorkModal=openWorkModal;
@@ -4199,9 +4103,6 @@ ACTIONS.publishFromMaterial=publishFromMaterial;
 ACTIONS.openMaterialModal=openMaterialModal;
 ACTIONS.delMaterial=delMaterial;
 ACTIONS.saveWorkFromMaterial=saveWorkFromMaterial;
-ACTIONS.openStickerModal=openStickerModal;
-ACTIONS.delSticker=delSticker;
-ACTIONS.toggleStickerUsed=toggleStickerUsed;
 
 /* 回到顶部：作品库/素材库等长列表滚动后一键回顶 */
 (function(){
