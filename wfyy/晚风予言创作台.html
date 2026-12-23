@@ -35,7 +35,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
-<title>晚风予言 · 创作工作台</title>
+<title>文案创作工作台</title>
 <style>
   :root{
     --bg:#FAF8F4; --card:#FFFFFF; --primary:#6B7FD7; --primary-soft:#EEF1FB;
@@ -192,6 +192,11 @@
   .check{display:inline-flex;align-items:center;gap:5px;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:7px 11px;cursor:pointer;min-height:38px}
   .check input{width:16px;height:16px;accent-color:var(--primary)}
   .check.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+  .col-manage-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+  .col-manage-row .cm-color{width:32px;height:32px;padding:0;border:none;background:none;cursor:pointer;flex:none}
+  .col-manage-row .cm-name{flex:1;min-width:0;margin:0!important;padding:7px 9px!important}
+  .col-manage-row .cm-count{font-size:12px;color:var(--ink2);white-space:nowrap;flex:none}
+  .col-manage-row .mini{padding:4px 8px;min-height:32px;font-size:13px}
   .modal-actions{display:flex;gap:10px;margin-top:8px;position:sticky;bottom:0;background:#fff;padding-top:10px}
   .modal-actions .btn{flex:1;justify-content:center}
   .warn-box{background:var(--red-soft);border:1px solid #f3c9c9;color:#b23b3b;border-radius:11px;padding:10px 12px;font-size:13px;margin-bottom:12px;display:none}
@@ -543,7 +548,7 @@
 </head>
 <body>
 
-<div id="bootScreen"><div class="boot-spin"></div><div class="boot-tip">晚风予言 · 正在加载工作台…</div></div>
+<div id="bootScreen"><div class="boot-spin"></div><div class="boot-tip">正在加载工作台…</div></div>
 
 <header class="app">
   <div class="wrap head-row">
@@ -552,12 +557,15 @@
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h2l2-9 3 6 2-4 2 3h7"/><path d="M3 21h18"/></svg>
       </div>
       <div style="min-width:0">
-        <h1>晚风予言 · 创作工作台</h1>
-        <p>晚风捎来心动、释然与成长，也捎来平凡日子里的细碎光亮</p>
+        <h1>文案创作工作台</h1>
+        <p>收素材 · 理分类 · 写文案，把灵感整理成自己的表达</p>
         <div id="saveState" class="save-state"></div>
       </div>
     </div>
     <div class="head-actions">
+      <button class="btn btn-ghost" onclick="openColModal()" title="自定义分类：新增、改名、换色、排序、删除">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.5"/></svg>分类管理
+      </button>
       <button class="btn btn-ghost" onclick="exportJSON()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>导出
       </button>
@@ -619,9 +627,9 @@
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
         <b style="font-size:14px;color:var(--orange)">查重助手</b>
-        <span style="font-size:12px;color:var(--ink2)">输入主题/歌词/金句，看是否发过</span>
+        <span style="font-size:12px;color:var(--ink2)">输入主题 / 金句，看是否发过</span>
       </div>
-      <input id="dedupInput" placeholder="例如：定风波 / 晚安 / 起风了" oninput="runDedup()">
+      <input id="dedupInput" placeholder="例如：一句想发过的金句 / 主题词" oninput="runDedup()">
       <div class="dedup-result" id="dedupResult"></div>
     </div>
 
@@ -680,7 +688,7 @@
   <section class="panel" id="panel-materials">
     <div class="banner">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
-      素材库是你的「弹药池」：把散落的歌词 / 金句 / 其它存进来；做成作品后标记「已用」，既避免反复用同一句，也防重复收藏。
+      素材库是你的「弹药池」：把散落的句子 / 灵感 / 金句存进来；做成作品后标记「已用」，既避免反复用同一句，也防重复收藏。
     </div>
     <div class="toolbar">
       <div class="search">
@@ -736,66 +744,23 @@
 /* ============ 常量 ============ */
 const STORE_KEY = 'wb_wfyy_v1';
 const CLOUD_KEY = 'wb_wfyy_cloud_v1';
-const COLLECTIONS = [
-  {key:'碎语', name:'晚风碎语', desc:'人生感悟/成长治愈/日常思考', color:'#7C8FE0', intro:'晚风捎来成长的答案，在平凡日常里拾获细碎光亮。'},
-  {key:'心事', name:'晚风心事', desc:'情感共鸣/心动遗憾/情绪疏解', color:'#E08CA8', intro:'藏着所有未说出口的心动与怅然。'},
-  {key:'留声', name:'晚风留声', desc:'音乐分享', color:'#9B7FD0', intro:'旋律随晚风漫过耳边，每首歌都藏着一段人生。'},
+/* ============ 分类：用户自有数据 ============
+   第一性原理：分类是用户整理内容的目录，不是写死的内容赛道。
+   分类清单随 state 持久化（本机 / 导出 / 云同步一体），用户可自由增删改名与排序；
+   系统不再按分类强绑定词库、模板或自动归类，素材由用户自己分类整理。 */
+const DEFAULT_COL_KEY = '文案';
+const COL_PALETTE = ['#7C8FE0','#E08CA8','#6BAE8F','#D99A5B','#9B7FD0','#5FA8C8','#D47A7A','#8CA86B'];
+function defaultCollections(){
+  return [{key:DEFAULT_COL_KEY, name:'我的文案', desc:'自定义分类 · 自由整理', color:COL_PALETTE[0], intro:'收素材、理分类、写文案，一切由你自己定义。'}];
+}
+/* 通用选题句式：不绑定任何分类赛道，热词来自实时榜单，分类由用户自己定 */
+const GENERIC_TOPIC_TPL = [
+  '「{{kw}}」：写一句能戳中人的文案',
+  '关于「{{kw}}」，有些话想慢慢说',
+  '「{{kw}}」里，藏着普通人的情绪',
+  '把「{{kw}}」写成一段温柔的话',
 ];
-/* —— 各栏目赛道词库（严格对应上方 desc 赛道 + 简介，用于把实时热词精确归入栏目、并生成对口选题）—— */
-const COL_TRACKS = {
-  碎语: { kw:['人生感悟','成长治愈','日常思考','成长','治愈','生活','日常','感悟','松弛','慢生活','正能量','自我成长','小确幸','清醒','人间清醒','平凡','好好生活','努力','踏实'] },
-  心事: { kw:['情感共鸣','心动遗憾','情绪疏解','情感','心动','遗憾','释然','emo','孤独','思念','情绪','暗恋','失恋','温柔','心里话','暧昧','分手','喜欢'] },
-  留声: { kw:['音乐分享','歌单','单曲循环','歌词','老歌','怀旧','治愈系音乐','宝藏歌曲','耳机','现场','翻唱','BGM','演唱会','听歌','旋律'] },
-};
-/* 晚风留声 · 实时参考池（联网优先：实时热歌榜 + 按实时热词 / 我的文案主题命中 themes；失败则按日轮换兜底） */
-const SEED_LIUSHENG = [
-  {name:'晴天',singer:'周杰伦',themes:['晴天','青春','校园','初恋','怀念','夏天']},
-  {name:'稻香',singer:'周杰伦',themes:['童年','家乡','治愈','简单','夏天','回忆']},
-  {name:'平凡之路',singer:'朴树',themes:['迷茫','前行','平凡','旅程','公路','迷茫']},
-  {name:'成都',singer:'赵雷',themes:['城市','离别','民谣','小酒馆','回忆','街头']},
-  {name:'后来',singer:'刘若英',themes:['遗憾','错过','青春','初恋','成长','眼泪']},
-  {name:'起风了',singer:'买辣椒也用券',themes:['青春','告别','梦想','风','迷茫','飞行']},
-  {name:'海阔天空',singer:'Beyond',themes:['自由','理想','坚持','摇滚','热血','远方']},
-  {name:'光辉岁月',singer:'Beyond',themes:['抗争','自由','理想','时代','和平','岁月']},
-  {name:'演员',singer:'薛之谦',themes:['爱情','伪装','心痛','分手','演戏','卑微']},
-  {name:'泡沫',singer:'邓紫棋',themes:['爱情','破碎','谎言','悲伤','华丽','易碎']},
-  {name:'南山南',singer:'马頔',themes:['南方','离别','孤独','民谣','冬天','北风']},
-  {name:'小幸运',singer:'田馥甄',themes:['青春','幸运','暗恋','校园','电影','年少']},
-  {name:'理想三旬',singer:'陈鸿宇',themes:['理想','民谣','远方','孤独','时间','漂泊']},
-  {name:'夜空中最亮的星',singer:'逃跑计划',themes:['希望','指引','孤独','梦想','星空','光亮']},
-  {name:'红豆',singer:'王菲',themes:['相思','爱情','温柔','离别','想念','入骨']},
-  {name:'平凡的一天',singer:'毛不易',themes:['日常','治愈','平凡','慢生活','温暖','安稳']},
-  {name:'孤勇者',singer:'陈奕迅',themes:['勇敢','孤独','抗争','暗夜','热血','不完美']},
-  {name:'岁月神偷',singer:'金玟岐',themes:['时间','青春','遗憾','回忆','流逝','偷走']},
-  {name:'消愁',singer:'毛不易',themes:['孤独','酒精','迷茫','青春','愁','八杯']},
-  {name:'光年之外',singer:'邓紫棋',themes:['爱','宇宙','科幻','热血','浪漫','浩瀚']},
-  {name:'路过人间',singer:'李宗盛',themes:['人生','豁达','通透','路过','感悟','玩笑']},
-  {name:'其实都没有',singer:'薛之谦',themes:['遗憾','假装','孤独','爱情','逞强','空荡']},
-  {name:'倔强',singer:'五月天',themes:['坚持','倔强','理想','不甘','青春','逆风']},
-  {name:'一生中最爱',singer:'谭咏麟',themes:['爱情','最爱','遗憾','深情','经典','怀念']}
-];
-/* —— 各栏目选题句式模板（{{kw}} 会被实时热词替换；严格贴合栏目赛道与简介语气）—— */
-const COL_TOPIC_TPL = {
-  碎语: [
-    '「{{kw}}」里的人生课：慢一点，也没关系',
-    '在「{{kw}}」中，拾到日常的光',
-    '关于「{{kw}}」，写给正在长大的你',
-    '「{{kw}}」教会我的事：把日子过轻',
-  ],
-  心事: [
-    '「{{kw}}」上热搜，想起那个没说出口的人',
-    '「{{kw}}」那天，心动成了遗憾',
-    'emo 时刻的「{{kw}}」，需要被轻轻接住',
-    '「{{kw}}」让我释然：爱过就很了不起',
-  ],
-  留声: SEED_LIUSHENG,
-};
-/* 各栏目选题切入点（文案方向，贴合简介语气） */
-const COL_ANGLE = {
-  碎语: '晚风捎来成长的答案，在平凡日常里拾获细碎光亮。',
-  心事: '藏着所有未说出口的心动与怅然。',
-  留声: '旋律随晚风漫过耳边，每首歌都藏着一段人生。',
-};
+const GENERIC_ANGLE = '围绕实时热词，用自己的语言写出共鸣。';
 const PLATFORMS = ['抖音','小红书','视频号','B站','快手'];
 /* 各平台独立数据指标：键名不同体现平台差异（通用键 plays/likes/comments/favs 跨平台同名便于汇总） */
 const PLAT_METRICS = {
@@ -808,21 +773,9 @@ const PLAT_METRICS = {
 let dataPlat='全部', workPlat='全部'; // 看板 / 作品库 的平台视图状态（不持久化）
 const STATUS = ['灵感','选题中','已排期','已发布'];
 const STATUS_CLASS = ['st-0','st-1','st-2','st-3'];
-const MAT_TYPES = ['歌词','金句','其它'];
-const MAT_TYPE_DEFAULT = {碎语:'金句',心事:'金句',留声:'歌词'};
+const MAT_TYPES = ['金句','文案','其它'];
 const TAG_FETCHED = '2026-08-25';
-const TAG_BASE = {
-  '抖音':{ 碎语:['治愈系','人间清醒','成长','碎碎念','生活感悟','反焦虑','松弛感','慢生活'], 心事:['情感共鸣','遗憾','心动','释然','深夜emo','未说出口的话','孤独患者'], 留声:['治愈歌单','单曲循环','歌词文案','我的宝藏歌曲','耳机里的世界','深夜音乐'] },
-  '小红书':{ 碎语:['氛围感','治愈系','人生感悟','生活记录','自我成长','小确幸','慢生活'], 心事:['emo文学','情感语录','遗憾文学','心动瞬间','释怀','情绪日记'], 留声:['宝藏歌单','歌单分享','治愈系音乐','单曲循环','听歌报告'] },
-  '视频号':{ 碎语:['正能量','治愈','人生哲理','成长','晚安语录','生活感悟'], 心事:['情感','治愈情话','释然','暖心','心软'], 留声:['音乐','经典老歌','怀旧金曲','治愈音乐'] },
-  'B站':{ 碎语:['治愈系','生活记录','成长','Vlog','日常'], 心事:['情感','二创','泪目','共鸣'], 留声:['音乐推荐','歌单','翻唱','现场','宝藏音乐'] },
-  '快手':{ 碎语:['正能量','人生感悟','努力生活','治愈','平凡日子','生活不易'], 心事:['情感','心里话','遗憾','释然','深夜emo','哭了'], 留声:['歌单分享','治愈音乐','老歌','单曲循环','怀旧金曲'] }
-};
-function TAG_SEED(){
-  const out=[];
-  Object.keys(TAG_BASE).forEach(p=>{ Object.keys(TAG_BASE[p]).forEach(c=>{ (TAG_BASE[p][c]||[]).forEach(t=>{ out.push({plat:p,col:c,tag:t}); }); }); });
-  return out;
-}
+function TAG_SEED(){ return []; }
 const PLAT_MAP={weibo:'微博',douyin:'抖音',zhihu:'知乎',baidu:'百度',hot:'热榜',toutiao:'头条',bilibili:'B站',xiaohongshu:'小红书'};
 /* 多源热榜：任一可用即成功，避免单一免费接口失效导致全局刷新失败 */
 /* Agent Reach 同款：jina Reader 作为 CORS 友好的取数通道，专读平台热榜页（微博/知乎/B站等），
@@ -1020,11 +973,10 @@ function hotToTag(word){ const t=(word||'').replace(/[，。、！？!?；;：:"
 /* —— 闭环升级：文案标题/简介 → 实时热门标签（self 维度） —— */
 /* 治愈系主题词典：本地从文案标题/简介实时提取标签（无需联网，稳定可用） */
 const SELF_TAG_DICT=[
-  '治愈','温柔','孤独','内耗','焦虑','释然','遗憾','思念','心动','emo','松弛感','钝感力','自愈','独处','晚风','黄昏','日落','深夜','emo文学','情绪','共鸣',
+  '治愈','温柔','孤独','内耗','焦虑','释然','遗憾','思念','心动','emo','松弛感','钝感力','自愈','独处','黄昏','日落','深夜','emo文学','情绪','共鸣',
   '春日','夏夜','秋意','冬雪','梅花','桂花','落叶','晚霞','雨','海','城市','通勤','咖啡','书桌','窗','地铁','卧室','阳台',
   '暗恋','异地','友情','亲情','BE','HE','爱情','失恋','暗戳戳',
-  '成长','人生感悟','生活记录','小确幸','慢生活','自我成长','正能量','暖心','松弛','清醒','人间清醒',
-  '歌词','歌单','单曲循环','音乐','老歌','怀旧'
+  '成长','人生感悟','生活记录','小确幸','慢生活','自我成长','正能量','暖心','松弛','清醒','人间清醒','表达','文案','金句','生活','日常',
 ];
 /* 从文案标题(主题)+简介 本地提取候选标签：标题作主题短语，简介做词典命中，再去重限长 */
 function extractSelfTags(title, text, col){
@@ -1037,11 +989,10 @@ function extractSelfTags(title, text, col){
   return out.slice(0,12);
 }
 /* 内容词库：覆盖生活场景/情绪关系/文化兴趣/时代热词，配合情感词典从「文案原文」实挖关键词。
-   只保留正文里真实出现的「已知好词」，避免 n-gram 碎片（如「营搭」「读苏轼读」）污染标签 */
+   只保留正文里真实出现的「已知好词」，避免 n-gram 碎片（如「营搭」「的时光」）污染标签 */
 const CONTENT_VOCAB=[
   '失眠','工位','加班','熬夜','通勤','租房','搬家','独居','合租','做饭','早餐','夜跑','读书','旅行','露营','帐篷','爬山','海边','城市','乡村','老家','宿舍','阳台','书桌','咖啡','奶茶','花','猫','狗','植物','雨天','晴天','雪天','周末','假期','毕业','考研','高考','就业','实习','离职','创业','结婚','备孕','带娃','健身','减肥','护肤','追剧','游戏','摄影','手账','书法','画画','朋友','同事','同学','邻居','家人',
   '内耗','焦虑','孤独','治愈','释然','遗憾','心动','暗恋','异地','分手','失恋','友情','亲情','爱情','婚姻','婆媳','职场','同龄人','比较','自卑','自信','勇敢','软弱','懂事','委屈','崩溃','平静','温柔','烟火气','安全感','归属感','仪式感','边界感','松弛感','钝感力','配得感','掌控感','emo','emo文学',
-  '民乐','老歌','歌单','单曲循环','演唱会','动漫','小说','散文',
   '内卷','躺平','打工人','牛马','班味','电子榨菜','精神状态','发疯','嘴硬','反矫情','清醒','人间清醒','情绪价值','氛围感','高级感','松弛','慢生活','断舍离','极简','小确幸','精神离职','数字游民','自我成长','成长','人生感悟','生活记录','正能量','暖心'
 ];
 const BODY_KNOWN=new Set([...SELF_TAG_DICT, ...CONTENT_VOCAB]);
@@ -1059,116 +1010,8 @@ function extractBodyTags(text){
   return out;
 }
 
-/* ============ 结构化实体抽取（实体词典匹配法，行业主用方案） ============
-   目标：从文案里直接析出 歌名—歌手 这类「具体实体」，
-   让它们作为最高优先级标签（用户明确要求的：这些才该出现在推荐里）。
-   做法：书名号《》析出作品 + 相邻作者/歌手模式 + 复合分隔符「·」「—」+ 高频实体词典补全作者/歌手。 */
-const SONG_KB={ // 音乐：歌名 → 歌手
-  '晴天':'周杰伦','七里香':'周杰伦','稻香':'周杰伦','青花瓷':'周杰伦','告白气球':'周杰伦','夜曲':'周杰伦','以父之名':'周杰伦','千里之外':'周杰伦','东风破':'周杰伦','枫':'周杰伦','搁浅':'周杰伦',
-  '孤勇者':'陈奕迅','十年':'陈奕迅','富士山下':'陈奕迅','单车':'陈奕迅','浮夸':'陈奕迅','K歌之王':'陈奕迅','爱情转移':'陈奕迅',
-  '红豆':'王菲','传奇':'王菲','如愿':'王菲','匆匆那年':'王菲',
-  '平凡之路':'朴树','那些花儿':'朴树','生如夏花':'朴树',
-  '后来':'刘若英','很爱很爱你':'刘若英','原来你也在这里':'刘若英',
-  '勇气':'梁静茹','可惜不是你':'梁静茹','无条件为你':'梁静茹','分手快乐':'梁静茹',
-  '大鱼':'周深','化身孤岛的鲸':'周深','灯火':'周深','化身孤岛':'周深',
-  '起风了':'买辣椒也用券','体面':'于文文','说散就散':'JC陈泳彤',
-  '演员':'薛之谦','丑八怪':'薛之谦','绅士':'薛之谦','认真的雪':'薛之谦',
-  '光年之外':'邓紫棋','泡沫':'邓紫棋','来自天堂的魔鬼':'邓紫棋','句号':'邓紫棋',
-  '成都':'赵雷','南山南':'马頔','理想':'赵雷','画':'赵雷',
-  '小幸运':'田馥甄','魔鬼中的天使':'田馥甄',
-  '一次就好':'杨宗纬','凉凉':'张碧晨',
-  '年少有为':'李荣浩','模特':'李荣浩','李白':'李荣浩',
-  '江南':'林俊杰','一千年以后':'林俊杰','修炼爱情':'林俊杰','曹操':'林俊杰',
-  '知足':'五月天','温柔':'五月天','倔强':'五月天','突然好想你':'五月天',
-  '夜空中最亮的星':'逃跑计划',
-  '贝加尔湖畔':'李健','风吹麦浪':'李健',
-  '美丽的神话':'孙楠',
-  '隐形的翅膀':'张韶涵','破茧':'张韶涵',
-  '追梦赤子心':'GALA',
-  '错位时空':'艾辰','白月光与朱砂痣':'大籽',
-  '漠河舞厅':'柳爽','可可托海的牧羊人':'王琪',
-  '可能':'程响','只是太爱你':'张振宇',
-  '红色高跟鞋':'蔡健雅','达尔文':'蔡健雅',
-  '默':'那英','征服':'那英',
-  'DreamItPossible':'Delacey','Youth':'TroyeSivan'
-};
-// 反向索引：人名 → 歌曲，用于「相邻歌手」模式补全
-const PERSON_INDEX={}; // name → {singer:[...]}
-Object.entries(SONG_KB).forEach(([w,s])=>{ if(!s) return; (PERSON_INDEX[s]=PERSON_INDEX[s]||{singer:[]}).singer.push(w); });
-function extractEntities(title, text, colKey){
-  const blob=(title||'')+' '+(text||'');
-  const out=[]; const seen=new Set();
-  const add=t=>{ t=(t||'').trim().replace(/[《》]/g,''); if(t && t.length>=2 && t.length<=14 && !seen.has(t)){ seen.add(t); out.push(t); } };
-  // 辅助：非中文边界的位置安全匹配，避免把短作品名误吞进别的词
-  const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const findOccur=(str,w)=>{
-    const re=new RegExp('(^|[^一-龥])'+escRe(w)+'($|[^一-龥])','g'); const r=[]; let m;
-    while((m=re.exec(str))!==null){ const s=m.index+(m[1]?m[1].length:0); r.push({start:s,end:s+w.length}); }
-    return r;
-  };
-  const nearby=(aPos,bStr,win=12)=>{
-    let idx=blob.indexOf(bStr);
-    while(idx!==-1){ if(Math.abs(idx-aPos)<=win) return true; idx=blob.indexOf(bStr,idx+1); }
-    return false;
-  };
-
-  // 1) 书名号《》析出（最可靠）
-  const book=[...blob.matchAll(/《([^《》]{1,15})》/g)].map(m=>({w:m[1].trim(), s:m.index, e:m.index+m[0].length})).filter(x=>x.w);
-  book.forEach(({w})=>{
-    add(w);
-    if(SONG_KB[w]){ const s=SONG_KB[w]; if(s){ add(s); add(w+'—'+s); } }
-  });
-  const occupied=book.map(x=>({start:x.s,end:x.e}));
-  const free=(s,e)=>!occupied.some(r=>s<r.end && e>r.start);
-  const use=(s,e)=>{ if(free(s,e)) occupied.push({start:s,end:e}); return free(s,e); };
-
-  // 2) 无书名号时扫描已知歌曲名：按长度降序优先匹配长名
-  const allWorks=Object.keys(SONG_KB).map(w=>({w})).sort((a,b)=>b.w.length-a.w.length);
-  allWorks.forEach(({w})=>{
-    findOccur(blob,w).forEach(({start,end})=>{
-      if(!free(start,end)) return;
-      const inTitle=(title||'').indexOf(w)!==-1;
-      const singer=SONG_KB[w];
-      const hasSinger=singer && blob.indexOf(singer)!==-1 && nearby(start,singer,12);
-      const keep = w.length>=3 || inTitle || hasSinger;
-      if(keep){
-        use(start,end); add(w);
-        if(singer && hasSinger){ add(singer); add(w+'—'+singer); }
-      }
-    });
-  });
-
-  // 3) 相邻歌手模式：「X《作品》」或「《作品》X」或「X的《作品》」(X=2~4字人名)
-  const adj=[...blob.matchAll(/([一-龥]{1,4})(?:的)?《([^《》]{1,15})》/g)].map(m=>[m[1].trim(),m[2].trim()])
-    .concat([...blob.matchAll(/《([^《》]{1,15})》([一-龥]{1,4})/g)].map(m=>[m[2].trim(),m[1].trim()]));
-  adj.forEach(([person,w])=>{
-    if(!person || !w || seen.has(person)) return;
-    const idx=PERSON_INDEX[person];
-    if(idx){
-      add(person);
-      if(idx.singer.length && SONG_KB[w]) add(w+'—'+person);
-    }
-  });
-
-  // 5) 显式复合：「歌名—歌手」或「歌名 - 歌手」（不依赖《》）
-  [...blob.matchAll(/([一-龥A-Za-z0-9]{1,10})\s*[—\-–]\s*([一-龥A-Za-z0-9]{1,8})/g)].forEach(m=>{
-    const a=m[1].trim(), b=m[2].trim(); if(!a||!b) return;
-    if(SONG_KB[a] && SONG_KB[a]===b){ add(a); add(b); add(a+'—'+b); }       // 歌名—歌手 完全命中
-    else if(SONG_KB[b] && SONG_KB[b]===a){ add(a); add(b); add(b+'—'+a); }  // 歌手—歌名
-    else if(SONG_KB[a]){ add(a); add(b); add(a+'—'+b); }                    // 歌名—歌手 歌手未知也推组合
-    else if(SONG_KB[b]){ add(a); add(b); add(b+'—'+a); }
-  });
-
-  // 6) 无书名号兜底：识别「作品 歌手」等
-  const clean=blob.replace(/[《》]/g,'');
-  [...clean.matchAll(/(?:出处[：:]?\s*)?([一-龥A-Za-z0-9]{2,10})\s+([一-龥]{2,4})/g)].forEach(m=>{
-    const a=m[1].trim(), b=m[2].trim();
-    if(SONG_KB[a] && SONG_KB[a]===b){ add(a); add(b); add(a+'—'+b); }
-    if(SONG_KB[b] && SONG_KB[b]===a){ add(b); add(a); add(b+'—'+a); }
-  });
-
-  return out;
-}
+/* 纯文案工作台：不再内置歌曲 / 影视实体词库，标签来自文案原文、主题词典与实时热词 */
+function extractEntities(){ return []; }
 /* 文案 → 实时热门标签（self）：每次保存文案重算「我的主题」；命中实时热点标记 hitLive，形成闭环 */
 function syncTagPoolFromSelf(title, text, col, manualTags, now){
   if(!now) now=Date.now();
@@ -1214,28 +1057,23 @@ function hotHitsMyTags(h){
 const HOT_FETCHED = '2026-08-25';
 function HOT_SEED(){
   return [
-    {id:'seed1', title:'「慢下来，也是一种本事」', col:'碎语', angle:'把"慢"做成反焦虑主张：不用急着优秀，真实的你就很好。', tags:['慢生活','松弛'], source:'账号选题库'},
-    {id:'seed2', title:'「允许自己偶尔不开心」', col:'碎语', angle:'情绪不必时刻正面，偶尔丧一下也被允许，自愈系共鸣。', tags:['自愈','情绪'], source:'账号选题库'},
-    {id:'seed3', title:'「好好吃饭，是成年人最后的体面」', col:'碎语', angle:'一人食治愈系：一碗热饭接住疲惫的自己。', tags:['一人食','治愈'], source:'账号选题库'},
-    {id:'seed4', title:'「平凡日子里的光」', col:'碎语', angle:'拍清晨的豆浆、傍晚的散步，普通日子也有温柔。', tags:['生活','日常'], source:'账号选题库'},
-    {id:'seed5', title:'「靠自己，最踏实」', col:'碎语', angle:'普通人的踏实主义：把小事做好就是本事。', tags:['励志','成长'], source:'账号选题库'},
-    {id:'seed6', title:'「普通人的高光时刻」', col:'碎语', angle:'不是只有成功才值得记录，认真生活的瞬间都闪着光。', tags:['高光','日常'], source:'账号选题库'},
-    {id:'seed7', title:'「把日子过轻·极简生活」', col:'碎语', angle:'断舍离主题：少一点物欲，多一点自在。', tags:['极简','慢生活'], source:'账号选题库'},
+    {id:'seed1', title:'「慢下来，也是一种本事」', col:DEFAULT_COL_KEY, angle:'把"慢"做成反焦虑主张：不用急着优秀，真实的你就很好。', tags:['慢生活','松弛'], source:'账号选题库'},
+    {id:'seed2', title:'「允许自己偶尔不开心」', col:DEFAULT_COL_KEY, angle:'情绪不必时刻正面，偶尔丧一下也被允许，自愈系共鸣。', tags:['自愈','情绪'], source:'账号选题库'},
+    {id:'seed3', title:'「好好吃饭，是成年人最后的体面」', col:DEFAULT_COL_KEY, angle:'一人食治愈系：一碗热饭接住疲惫的自己。', tags:['一人食','治愈'], source:'账号选题库'},
+    {id:'seed4', title:'「平凡日子里的光」', col:DEFAULT_COL_KEY, angle:'拍清晨的豆浆、傍晚的散步，普通日子也有温柔。', tags:['生活','日常'], source:'账号选题库'},
+    {id:'seed5', title:'「靠自己，最踏实」', col:DEFAULT_COL_KEY, angle:'普通人的踏实主义：把小事做好就是本事。', tags:['励志','成长'], source:'账号选题库'},
+    {id:'seed6', title:'「普通人的高光时刻」', col:DEFAULT_COL_KEY, angle:'不是只有成功才值得记录，认真生活的瞬间都闪着光。', tags:['高光','日常'], source:'账号选题库'},
+    {id:'seed7', title:'「把日子过轻·极简生活」', col:DEFAULT_COL_KEY, angle:'断舍离主题：少一点物欲，多一点自在。', tags:['极简','慢生活'], source:'账号选题库'},
 
-    {id:'seed8', title:'「成年人的崩溃，都是静音的」', col:'心事', angle:'深夜emo共鸣：成年人的体面，是哭完继续走。', tags:['情绪','孤独'], source:'账号选题库'},
-    {id:'seed9', title:'「情绪稳定，是最顶级的修养」', col:'心事', angle:'不内耗的活法：把情绪调成静音再处理。', tags:['情绪稳定','释然'], source:'账号选题库'},
-    {id:'seed10', title:'「父母在，人生尚有来处」', col:'心事', angle:'亲情向：趁来得及，多给家里打个电话。', tags:['家','亲情'], source:'账号选题库'},
-    {id:'seed11', title:'「中年夫妻的沉默浪漫」', col:'心事', angle:'最深的爱是沉默的陪伴，柴米油盐里的浪漫。', tags:['夫妻','陪伴'], source:'账号选题库'},
-    {id:'seed12', title:'「未说出口的那句晚安」', col:'心事', angle:'有些话放在心里就成了永远的遗憾，拍"想说却没说出口的话"征集。', tags:['遗憾','心动'], source:'账号选题库'},
-    {id:'seed13', title:'「不爱一个人了，也不是需要自责的事」', col:'心事', angle:'释然系：爱情是流动的，变淡放下再平常不过。', tags:['释然','情感'], source:'账号选题库'},
+    {id:'seed8', title:'「成年人的崩溃，都是静音的」', col:DEFAULT_COL_KEY, angle:'深夜emo共鸣：成年人的体面，是哭完继续走。', tags:['情绪','孤独'], source:'账号选题库'},
+    {id:'seed9', title:'「情绪稳定，是最顶级的修养」', col:DEFAULT_COL_KEY, angle:'不内耗的活法：把情绪调成静音再处理。', tags:['情绪稳定','释然'], source:'账号选题库'},
+    {id:'seed10', title:'「父母在，人生尚有来处」', col:DEFAULT_COL_KEY, angle:'亲情向：趁来得及，多给家里打个电话。', tags:['家','亲情'], source:'账号选题库'},
+    {id:'seed11', title:'「中年夫妻的沉默浪漫」', col:DEFAULT_COL_KEY, angle:'最深的爱是沉默的陪伴，柴米油盐里的浪漫。', tags:['夫妻','陪伴'], source:'账号选题库'},
+    {id:'seed12', title:'「未说出口的那句晚安」', col:DEFAULT_COL_KEY, angle:'有些话放在心里就成了永远的遗憾，拍"想说却没说出口的话"征集。', tags:['遗憾','心动'], source:'账号选题库'},
+    {id:'seed13', title:'「不爱一个人了，也不是需要自责的事」', col:DEFAULT_COL_KEY, angle:'释然系：爱情是流动的，变淡放下再平常不过。', tags:['释然','情感'], source:'账号选题库'},
 
 
 
-    {id:'seed24', title:'「深夜电台·陪你度过睡不着」', col:'留声', angle:'声音陪伴：做一期"深夜一个人听"电台。', tags:['电台','陪伴'], source:'账号选题库'},
-    {id:'seed25', title:'「晚安，今天辛苦了·语音陪伴」', col:'留声', angle:'睡前语音：用一句晚安接住疲惫的一天。', tags:['晚安','治愈'], source:'账号选题库'},
-    {id:'seed26', title:'「雨声白噪音·专注与睡眠」', col:'留声', angle:'白噪音歌单：雨声里找回安静的自己。', tags:['雨声','助眠'], source:'账号选题库'},
-    {id:'seed27', title:'「分享一首适合雨天的歌」', col:'留声', angle:'音乐分享模板：用一首歌讲一段故事。', tags:['歌单','音乐'], source:'账号选题库'},
-    {id:'seed28', title:'「翻书声 ASMR·助眠」', col:'留声', angle:'环境音治愈：翻书声陪你慢慢睡去。', tags:['白噪音','助眠'], source:'账号选题库'},
   ];
 }
 
@@ -1302,9 +1140,11 @@ function load(){
       works: safeArr(d.works), ideas: safeArr(d.ideas), materials: safeArr(d.materials),
       hotTopics: safeArr(d.hotTopics), tagPool: safeArr(d.tagPool),
       activeCol: d.activeCol||null, tagUpdated: d.tagUpdated||null,
+      collections: safeArr(d.collections), migratedV2: !!d.migratedV2, migratedV3: !!d.migratedV3,
       liveHot: d.liveHot||{}, activeHotPlat: d.activeHotPlat||'all', fiveColIdeas: d.fiveColIdeas||{}, inspire: d.inspire||[]
     };
   }
+  migrateCollections();
   if(!state.hotTopics || !state.hotTopics.length) state.hotTopics = HOT_SEED();
   if(!state.tagPool || !state.tagPool.length) state.tagPool = TAG_SEED();
   if(state.activeCol===undefined) state.activeCol=null;
@@ -1326,7 +1166,7 @@ function exportLocal(){
     const a = document.createElement('a');
     const d = new Date().toISOString().slice(0,10);
     a.href = URL.createObjectURL(blob);
-    a.download = '晚风予言创作台_离线版_'+d+'.html';
+    a.download = '文案创作工作台_离线版_'+d+'.html';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} }, 4000);
     flashToast('已下载离线版 · 双击即可使用（含当前数据，无需联网）');
@@ -1337,27 +1177,163 @@ function fmtDateTime(ts){ if(!ts) return ''; const d=new Date(ts); const p=n=>St
 
 /* ============ 示例数据 ============ */
 function sampleData(){
-  const t = todayStr();
-  return {
-    works:[
-      {id:uid(),collection:'碎语',title:'允许自己偶尔停滞',text:'不是每刻都要向前，歇口气也是生活的一部分。',form:'视频',platforms:['抖音','小红书','视频号','B站','快手'],date:'2026-08-10',duration:'0:48',bgm:'轻钢琴·夜的第七章',tags:['成长','治愈','日常'],plays:49100,likes:4830,favs:4020,comments:413,metrics:{'抖音':{plays:12800,likes:1320,comments:88,favs:940,shares:320,finishRate:35},'小红书':{impressions:11200,likes:1180,favs:1300,comments:120,follows:70},'视频号':{plays:8600,likes:760,comments:60,share:210,favs:620},'B站':{plays:7400,likes:690,coins:180,favs:520,share:140,danmu:90,comments:70},'快手':{plays:9100,likes:880,comments:75,share:230,favs:640}},createdAt:Date.now()},
-      {id:uid(),collection:'心事',title:'未说出口的那句晚安',text:'有些话放在心里，就成了永远的遗憾。',form:'视频',platforms:['抖音','小红书','视频号','B站','快手'],date:'2026-08-15',duration:'1:12',bgm:'《晚安》- 颜人中',tags:['遗憾','心动','情绪'],plays:87800,likes:10880,favs:7450,comments:920,metrics:{'抖音':{plays:23600,likes:2980,comments:240,favs:1870,shares:510,finishRate:42},'小红书':{impressions:19800,likes:2400,favs:2100,comments:180,follows:120},'视频号':{plays:15400,likes:1900,comments:160,share:480,favs:1200},'B站':{plays:12800,likes:1600,coins:420,favs:980,share:320,danmu:210,comments:150},'快手':{plays:16200,likes:2000,comments:190,share:500,favs:1300}},createdAt:Date.now()},
-      {id:uid(),collection:'留声',title:'《起风了》· 那一年的夏天',text:'这一路上走走停停，顺着少年漂流的痕迹。',form:'视频',platforms:['抖音','小红书','视频号','B站','快手'],date:'2026-08-01',duration:'2:05',bgm:'《起风了》- 买辣椒也用券',tags:['起风了','青春','歌单'],plays:170800,likes:19300,favs:15700,comments:1990,metrics:{'抖音':{plays:45400,likes:5200,comments:520,favs:4100,shares:980,finishRate:45},'小红书':{impressions:36800,likes:4200,favs:3600,comments:420,follows:230},'视频号':{plays:28600,likes:3300,comments:360,share:980,favs:2700},'B站':{plays:28900,likes:3100,coins:860,favs:2400,share:520,danmu:340,comments:290},'快手':{plays:31100,likes:3500,comments:400,share:1020,favs:2900}},createdAt:Date.now()},
-    ],
-    ideas:[
-      {id:uid(),collection:'碎语',content:'深夜散步时想到：城市的灯火，也是一种陪伴',source:'生活观察',tags:['治愈','城市'],status:0,planDate:'',createdAt:Date.now()},
-      {id:uid(),collection:'留声',content:'分享一首适合雨天的歌《下雨天》',source:'歌单',tags:['雨天','歌单'],status:0,planDate:'2026-08-20',createdAt:Date.now()},
-    ],
-    materials:[
-      {id:uid(),collection:'留声',type:'歌词',content:'这一路上走走停停，顺着少年漂流的痕迹。',author:'《起风了》- 买辣椒也用券',tags:['青春','成长'],used:true,note:'已配「那一年的夏天」',createdAt:Date.now()},
-      {id:uid(),collection:'碎语',type:'金句',content:'城市的灯火，也是一种陪伴。',author:'生活观察',tags:['治愈','城市','孤独'],used:false,note:'深夜散步灵感，待开主题',createdAt:Date.now()},
-      {id:uid(),collection:'心事',type:'金句',content:'有些话放在心里，就成了永远的遗憾。',author:'',tags:['遗憾','心动'],used:true,note:'已配《晚安》做一期',createdAt:Date.now()},
-    ]
-  };
+  return { works:[], ideas:[], materials:[], collections:defaultCollections(), migratedV2:true, migratedV3:true };
+}/* ============ 工具 ============ */
+/* ============ 分类引擎（动态 · 用户自定义） ============ */
+function cols(){
+  return (state && Array.isArray(state.collections) && state.collections.length)
+    ? state.collections : defaultCollections();
+}
+function colOf(key){
+  const found = cols().find(c=>c.key===key);
+  if(found) return found;
+  return {key:key||'未分类', name:key||'未分类', desc:'', color:'#9a93a8', intro:''};
+}
+function shortColName(c){
+  const n=String((c&&(c.name||c.key))||'未分类');
+  return n.slice(0,8);
+}
+function colOptions(sel){
+  const list=cols();
+  let html=list.map(c=>`<option value="${esc(c.key)}" ${c.key===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+  if(sel && !list.some(c=>c.key===sel)) html=`<option value="${esc(sel)}" selected>${esc(sel)}（已移除）</option>`+html;
+  return html;
+}
+function defaultColKey(){
+  return (state.activeCol && cols().some(c=>c.key===state.activeCol)) ? state.activeCol : cols()[0].key;
+}
+/* 一次性升级（v3）：清除所有预设分类及其历史数据（留声 / 诗笺 / 映言 / 未归类等），
+   仅把「碎语 / 心事」合并进默认分类；用户自己创建的分类与内容完整保留。
+   之后分类完全由用户自定义，系统不再内置任何内容赛道。 */
+function migrateCollections(){
+  if(state.migratedV3) return;
+  state.hotTopics = safeArr(state.hotTopics);
+  let removed=0, merged=0;
+  const isMerge = k => k==='\u788e\u8bed'||k==='\u5fc3\u4e8b';
+  const isPreset = k => k==='留声'||k==='诗笺'||k==='映言'||isMerge(k);
+  const prev = safeArr(state.collections);
+  const customKeys = new Set(prev.filter(c=>c && c.key && !isPreset(c.key) && c.key!==DEFAULT_COL_KEY).map(c=>c.key));
+  const keepKey = k => k===DEFAULT_COL_KEY || isMerge(k) || customKeys.has(k);
+
+  [state.works, state.ideas, state.materials].forEach(arr=>{
+    for(let i=arr.length-1;i>=0;i--){
+      const x=arr[i];
+      if(!x || !x.collection || !keepKey(x.collection)){ arr.splice(i,1); removed++; continue; }
+      if(isMerge(x.collection)){ x.collection=DEFAULT_COL_KEY; merged++; }
+    }
+  });
+  for(let i=state.hotTopics.length-1;i>=0;i--){
+    const h=state.hotTopics[i];
+    if(!h || (h.meta&&h.meta.kind==='留声')){ state.hotTopics.splice(i,1); removed++; continue; }
+    const k=h.col||h.collection;
+    if(isMerge(k)){ h.col=DEFAULT_COL_KEY; merged++; }
+    else if(!keepKey(k)){ state.hotTopics.splice(i,1); removed++; }
+  }
+  if(state.colTopics){
+    Object.keys(state.colTopics).forEach(k=>{
+      if(isMerge(k)){ state.colTopics[DEFAULT_COL_KEY]=(state.colTopics[DEFAULT_COL_KEY]||[]).concat(state.colTopics[k]); }
+      else if(!keepKey(k)){ delete state.colTopics[k]; }
+    });
+    if(!Object.keys(state.colTopics).length) state.colTopics=null;
+  }
+  state.tagPool = safeArr(state.tagPool).filter(x=>x && x.col!=='留声' && x.col!=='诗笺' && x.col!=='映言');
+  state.tagPool.forEach(x=>{ x.col=''; });
+  const out = defaultCollections();
+  prev.forEach(c=>{ if(c && c.key && customKeys.has(c.key) && !out.some(x=>x.key===c.key)) out.push(c); });
+  state.collections = out;
+  if(!state.activeCol || !out.some(c=>c.key===state.activeCol)) state.activeCol=null;
+  state.workColFilter = '';
+  state.matColFilter = '';
+  state.migratedV2 = true;
+  state.migratedV3 = true;
+  if(removed||merged){
+    try{ save(); }catch(e){}
+    window.__wfyyMigrateMsg = '已清理预设分类：删除 '+removed+' 条，合并碎语/心事 '+merged+' 条；分类现在完全由你自定义';
+  }
+}
+/* ===== 分类管理弹窗 ===== */
+function colManageRows(){
+  const counts = {works:{}, ideas:{}, materials:{}};
+  ['works','ideas','materials'].forEach(k=> safeArr(state[k]).forEach(x=>{ const c=x&&x.collection; if(c) counts[k][c]=(counts[k][c]||0)+1; }));
+  return cols().map((c,i)=>{
+    const n = (counts.works[c.key]||0)+(counts.ideas[c.key]||0)+(counts.materials[c.key]||0);
+    return `<div class="col-manage-row" data-key="${esc(c.key)}">
+      <input type="color" class="cm-color" value="${/^#[0-9a-fA-F]{6}$/.test(c.color||'')?c.color:'#7C8FE0'}" title="分类颜色">
+      <input class="cm-name" value="${esc(c.name)}" placeholder="分类名称" maxlength="16">
+      <span class="cm-count" title="作品 / 灵感 / 素材">${n} 条</span>
+      <button class="mini cm-up" onclick="moveColRow(this,-1)" title="上移">↑</button>
+      <button class="mini cm-down" onclick="moveColRow(this,1)" title="下移">↓</button>
+      <button class="mini cm-del" onclick="removeColRow(this)" title="删除分类">✕</button>
+    </div>`;
+  }).join('');
+}
+function openColModal(){
+  const html=`
+    <h3>分类管理 <span style="font-size:12px;font-weight:500;color:var(--ink2)">· 由你自己定义与整理</span></h3>
+    <div class="warn-box show" style="margin-bottom:12px">分类完全由你掌控：新增、改名、换色、排序都可以。删除分类时，其下内容会自动移到另一个分类，不会丢失。</div>
+    <div class="banner" style="margin-bottom:10px">💾 分类清单随数据一起保存在本机与云同步中，可在手机 / 电脑间保持一致</div>
+    <div id="colManageList">${colManageRows()}</div>
+    <button class="btn btn-soft" style="margin-top:8px" onclick="addColRow()">＋ 新增分类</button>
+    <div class="modal-actions">
+      <button class="btn btn-line" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveColModal()">保存分类</button>
+    </div>`;
+  openModal(html);
+}
+function addColRow(){
+  const box=document.getElementById('colManageList'); if(!box) return;
+  const idx=box.children.length;
+  const d=document.createElement('div'); d.className='col-manage-row'; d.dataset.key='';
+  d.innerHTML=`<input type="color" class="cm-color" value="${COL_PALETTE[idx%COL_PALETTE.length]}">
+    <input class="cm-name" value="" placeholder="新分类名称" maxlength="16">
+    <span class="cm-count">0 条</span>
+    <button class="mini cm-up" onclick="moveColRow(this,-1)" title="上移">↑</button>
+    <button class="mini cm-down" onclick="moveColRow(this,1)" title="下移">↓</button>
+    <button class="mini cm-del" onclick="removeColRow(this)" title="删除">✕</button>`;
+  box.appendChild(d);
+  const inp=d.querySelector('.cm-name'); if(inp) inp.focus();
+}
+function removeColRow(btn){
+  const box=document.getElementById('colManageList');
+  if(box.children.length<=1){ flashToast('至少保留一个分类'); return; }
+  btn.closest('.col-manage-row').remove();
+}
+function moveColRow(btn, dir){
+  const row=btn.closest('.col-manage-row'), box=row.parentElement;
+  const i=[...box.children].indexOf(row), j=i+dir;
+  if(j<0||j>=box.children.length) return;
+  if(dir<0) box.insertBefore(row, box.children[i-1]);
+  else box.insertBefore(box.children[i+1], row);
+}
+function saveColModal(){
+  const rows=[...document.querySelectorAll('#colManageList .col-manage-row')];
+  const names=new Set(); const next=[];
+  for(const r of rows){
+    const name=(r.querySelector('.cm-name').value||'').trim();
+    if(!name){ flashToast('分类名称不能为空'); return; }
+    if(names.has(name)){ flashToast('分类名称不能重复：'+name); return; }
+    names.add(name);
+    next.push({ key:r.dataset.key || ('c_'+uid()), name, color:r.querySelector('.cm-color').value || COL_PALETTE[next.length%COL_PALETTE.length], desc:'自定义分类', intro:'' });
+  }
+  if(!next.length){ flashToast('至少保留一个分类'); return; }
+  const oldKeys=new Set(cols().map(c=>c.key));
+  const keptKeys=new Set(next.map(c=>c.key));
+  const removedKeys=[...oldKeys].filter(k=>!keptKeys.has(k));
+  const fallback=next[0].key;
+  if(removedKeys.length){
+    const rm=new Set(removedKeys);
+    if(!confirm('将删除 '+removedKeys.length+' 个分类，其下的作品 / 灵感 / 素材会自动移到「'+next[0].name+'」，内容不会丢失。确定继续？')) return;
+    [state.works,state.ideas,state.materials,state.hotTopics].forEach(arr=>safeArr(arr).forEach(x=>{ if(x && rm.has(x.collection)) x.collection=fallback; }));
+    state.tagPool=safeArr(state.tagPool).filter(x=>x && !rm.has(x.col));
+    if(rm.has(state.activeCol)) state.activeCol=null;
+  }
+  state.collections=next;
+  save(); closeModal(); initFilters(); renderAll();
+  if(typeof renderHotTopics==='function') renderHotTopics();
+  if(document.getElementById('tagSuggest')) refreshTagSuggest();
+  flashToast('分类已保存（共 '+next.length+' 个）');
 }
 
-/* ============ 工具 ============ */
-function colOf(key){ return COLLECTIONS.find(c=>c.key===key) || COLLECTIONS[0]; }
 function esc(s){ return (s||'').toString().replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
 function fmt(n){ n=Number(n)||0; return n>=10000? (n/10000).toFixed(1)+'万' : n.toLocaleString(); }
 
@@ -1571,16 +1547,8 @@ function renderIdeas(){
 /* ============ 热点选题（全网实时） ============ */
 /* 选题卡片正文：结构化选题按指定格式渲染，普通选题回退到标题文本 */
 function topicDisplay(h){
-  const m = h && h.meta;
-  if(m){
-    if(m.kind==='留声'){
-      return '<div class="hot-title topic-struct">'
-        +'<span class="t-name">「'+esc(m.name)+'」</span>'
-        +'<span class="t-sub">— '+esc(m.singer)+'</span></div>';
-    }
-  }
   const src = (h && h.fromPlat && h.live) ? '<div class="hot-src">🔥 '+esc(h.fromPlat)+' · '+inspireHeatLabel(h.heat)+'</div>' : '';
-  return '<div class="hot-title">'+esc(h.title)+'</div>'+src;
+  return '<div class="hot-title">'+esc(h&&h.title)+'</div>'+src;
 }
 function renderHotTopics(){
   const box=document.getElementById('hotTopics');
@@ -1594,10 +1562,10 @@ function renderHotTopics(){
   const live = list.find(h=>h.live);
   const note = state.activeCol
     ? ('📂 只看「'+colOf(state.activeCol).name+'」· '+(newest?('联网实时 · 更新于 '+timeTxt):'联网为主，点「刷新」拉实时热点'))
-    : (newest?('联网实时 · 更新于 '+timeTxt+'（实时热榜 + 各栏目赛道选题）'):('联网为主：点「刷新」拉实时热点；本地选题仅作离线参考'));
+    : (newest?('联网实时 · 更新于 '+timeTxt+'（实时热榜 + 通用选题）'):('联网为主：点「刷新」拉实时热点；本地选题仅作离线参考'));
   let cards='';
   if(!list.length){
-    cards='<div class="empty" style="flex:1 0 100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><div>'+(state.activeCol?'「'+esc(colOf(state.activeCol).name)+'」栏目暂无热点选题，点「刷新」拉实时热点，或点上方栏目取消聚焦看全部':'还没有热点选题，点「刷新」拉取实时热点')+'</div></div>';
+    cards='<div class="empty" style="flex:1 0 100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><div>'+(state.activeCol?'「'+esc(colOf(state.activeCol).name)+'」分类暂无热点选题，点「刷新」拉实时热点，或点上方栏目取消聚焦看全部':'还没有热点选题，点「刷新」拉取实时热点')+'</div></div>';
   } else {
     list.slice(0,20).forEach((h,idx)=>{
       const c=colOf(h.col);
@@ -1615,11 +1583,11 @@ function renderHotTopics(){
       </div>`;
     });
   }
-  const trackStrip = COLLECTIONS.map(c=>`<span class="hot-track${state.activeCol===c.key?' on':''}" style="--c:${c.color};cursor:pointer" title="点击只看「${esc(c.name)}」的栏目热点与灵感" onclick="toggleCol('${c.key}')"><b>${esc(c.name)}</b><i>${esc(c.desc)}</i></span>`).join('');
+  const trackStrip = cols().map(c=>`<span class="hot-track${state.activeCol===c.key?' on':''}" style="--c:${c.color};cursor:pointer" title="点击只看「${esc(c.name)}」的分类热点与灵感" onclick="toggleCol('${jsAttr(c.key)}')"><b>${esc(c.name)}</b><i>${esc(c.desc||'自定义分类')}</i></span>`).join('') + `<span class="hot-track" style="--c:#9a93a8;cursor:pointer" onclick="openColModal()" title="新增 / 管理分类"><b>＋ 自定义分类</b><i>由你整理</i></span>`;
   const focusIntro = state.activeCol ? `<div class="hot-focus-intro" style="cursor:pointer" onclick="clearActiveCol()" title="点击取消聚焦，看全部栏目">🎯 ${esc(colOf(state.activeCol).name)} · ${esc(colOf(state.activeCol).intro)} <span style="float:right;opacity:.65;font-weight:600">✕ 取消</span></div>` : '';
   box.innerHTML=`<div class="hot-wrap">
     <div class="hot-head">
-      <div class="hot-title-main">✨ ${COLLECTIONS.length} 栏选题灵感</div>
+      <div class="hot-title-main">✨ ${cols().length} 栏选题灵感</div>
       <button class="btn btn-primary" id="inspireGen" onclick="genInspiration()" style="min-height:36px;padding:6px 12px">🔄 生成选题灵感</button>
       <button class="btn btn-soft" id="inspireShuffle" onclick="genInspiration(null, false, true)" style="min-height:36px;padding:6px 12px">↻ 换一批</button>
       <button class="btn btn-soft" onclick="configProxy()" style="min-height:36px;padding:6px 12px" title="配置实时代理（本机 Node / Cloudflare Worker）">⚙ 代理</button>
@@ -1634,24 +1602,9 @@ function hotToIdea(idx){
   state.ideas.unshift(rec); save(); renderIdeas(); renderToday();
   flashToast('已转入灵感库（'+colOf(h.col).name+'）');
 }
-/* 强指示词：命中即大幅加权，确保「失恋→心事」「歌词→留声」等明确归类不被平局带偏（诗笺/映言 合集已移除） */
-const COL_STRONG = {
-  碎语:['慢生活','成长治愈','自我成长','小确幸','松弛感','人间清醒','好好生活'],
-  心事:['失恋','暗恋','心动','遗憾','释然','emo','孤独','思念','暧昧','分手'],
-  留声:['歌词','歌单','单曲循环','演唱会','旋律','翻唱','现场','BGM'],
-};
-/* 基于栏目赛道词库打分归类：命中赛道关键词越多越匹配；强指示词额外加权；无命中回退「碎语」（通用） */
-function classifyCol(text){
-  const t=text||'';
-  let best='碎语', bestScore=0;
-  Object.keys(COL_TRACKS).forEach(col=>{
-    let s=0; COL_TRACKS[col].kw.forEach(k=>{ if(t.indexOf(k)!==-1) s += (k.length>=3?2:1); });
-    if(COL_STRONG[col] && COL_STRONG[col].some(k=>t.indexOf(k)!==-1)) s += 6;
-    if(s>bestScore){ bestScore=s; best=col; }
-  });
-  return {col:best, score:bestScore};
-}
-function guessCol(text){ return classifyCol(text).col; }
+/* 分类由用户自己整理：不再按赛道词库自动归类，新内容默认落在当前聚焦或首个分类 */
+function classifyCol(text){ return {col:guessCol(text), score:0}; }
+function guessCol(text){ return defaultColKey(); }
 function refreshHotTopics(){
   const btn=document.getElementById('hotRefresh');
   if(btn){ btn.disabled=true; btn.textContent='刷新中…'; }
@@ -1697,12 +1650,7 @@ async function fetchLiveHotViaProxy(plat){
     return { plat:plat, items: items.map(it=>({t:String(it.t||it.title||'').replace(/\s+/g,' ').trim().slice(0,80), heat:Number(it.heat||it.hot||0)||0})).filter(x=>x.t.length>=2), updatedAt:d.updatedAt||Date.now() };
   } finally { clearTimeout(to); }
 }
-/* ===== 选题灵感引擎：拉实时热点 → 按高热度筛选 → 结合五栏创作方向生成创作意见 =====
-   浏览器直连各平台接口会被 CORS 挡死，必须经「你掌控的代理」服务端抓取（proxy.mjs / CF Worker）。
-   页面自动尝试：已配置 Worker URL → 本机 localhost:8787 → 否则提示配置。热榜本身不展示，仅作选题参考。 */
-const INSPIRE_TABS = [...LIVE_PLATFORMS, {key:'all', name:'全网综合', note:'跨平台'}];
 async function genInspiration(plat, cached, shuffle){
-  // 抖音是一等公民：默认以「抖音热门话题+趋势」为选题源头，再结合各赛道生成选题；可切到「全网综合」
   plat = plat || state.activeHotPlat || 'douyin';
   state.activeHotPlat = plat;
   const btn=document.getElementById('inspireGen');
@@ -1720,19 +1668,12 @@ async function genInspiration(plat, cached, shuffle){
       if(items && items.length) flashToast((plat==='douyin'?'抖音':'全网')+'实时未连接，已用缓存/作品库生成选题');
     }
   }
-  if(!items || !items.length){
-    // 联网完全不可用：留空，由 buildColumnTopics 用真实作品库填充（诗笺/映言/留声为真实数据，碎语/心事用常驻）
-    items = [];
-  }
-  // 实时热歌榜（留声栏真实数据源）——与热榜并行获取
-  let music = [];
-  try{ music = await fetchLiveMusic(); }catch(e){ music = []; }
-  if(!music || !music.length){ music = FALLBACK_SONGS.slice(); }
-  const data = buildColumnTopics(items, music, shuffle);
+  if(!items || !items.length) items = [];
+  const data = buildColumnTopics(items, shuffle);
   state.colTopics = data; save(); renderHotTopics();
   if(btn){ btn.disabled=false; btn.textContent='🔄 生成选题灵感'; }
   const total = Object.keys(data).reduce((s,k)=> s + (data[k]?data[k].length:0), 0);
-  flashToast('已为 '+COLLECTIONS.length+' 个合集生成 '+total+' 条选题');
+  flashToast('已为 '+cols().length+' 个自定义分类生成 '+total+' 条选题');
 }
 function dedupeInspire(arr){
   const seen=new Set(); const out=[];
@@ -1773,65 +1714,43 @@ async function fetchInspireTopics(plat){
   }catch(e){}
   return dedupeInspire(out).slice(0,60);
 }
-async function fetchLiveMusic(){
-  const base = (function(){try{return (localStorage.getItem('LIVE_PROXY_URL')||'').trim();}catch(e){return '';}})() || 'http://localhost:8787';
-  const url = base.replace(/\/+$/,'') + '/music';
-  const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 8000);
-  try{
-    const r = await fetch(url, { signal: ctrl.signal });
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const d = await r.json();
-    const arr = (d && d.items) || [];
-    return arr.filter(x=>x && x.name).map(x=>({ name:x.name, singer:(x.singer||'').toString() })).slice(0,20);
-  }catch(e){ return []; }
-  finally{ clearTimeout(t); }
-}
-/* 把「实时全网热门话题」按栏目归类，转化为「五栏各自的选题与灵感」。
-   核心原则（第一性原理）：
-   1) 产品是「五栏选题库」，不是「热榜」。热榜只是不可见的燃料。
-   2) 只有与某栏核心「真正相关」的话题才进入该栏；无关话题直接丢弃（不强行蹭）。
-   3) 每个进入某栏的话题，被「转译」为该栏专属的选题标题 + 可执行的创作灵感（角度/金句/评论入口）。
-   4) 某栏实时匹配不足时，用该栏常驻灵感库补足，保证五栏始终有产出。 */
-function buildColumnTopics(items, music, shuffle){
-  // 综合「高热度·高关注·高话题量」= 单一热度信号（代理已做跨平台归一化），按热度降序
-  const ranked = (items||[]).slice().sort((a,b)=> (Number(b.heat)||0)-(Number(a.heat)||0));
-  if(shuffle && ranked.length>8){ shuffleArr(ranked); }
-  const byCol={}; COLLECTIONS.forEach(c=>byCol[c.key]=[]);
-  ranked.forEach(it=>{
-    const t=String(it&&it.t||''); if(!t) return;
-    matchCollections(t).forEach(m=>{
-      // 诗笺/映言/留声 改用真实作品数据（见下方生成器），不走热榜转译，避免生硬结合与编造
-      if(m.key==='留声') return;
-      const f=deriveCore(m.hit, m.key);
-      byCol[m.key].push({ core:f.core, emo:f.emo, heat:Number(it.heat)||0, kind:(it.src==='常驻'?'常驻':'实时'), plat:String(it.src||'全网'), phrase:String(it.t||''), trend:it.trend||null });
-    });
-  });
+/* 通用选题引擎：热词来自实时榜单，句式不绑定任何分类赛道；分类由用户自己定义 */
+function buildColumnTopics(items, shuffle){
+  const ranked=(items||[]).slice().sort((a,b)=>(Number(b.heat)||0)-(Number(a.heat)||0));
+  if(shuffle && ranked.length>8) shuffleArr(ranked);
+  const list=ranked.slice(0,8).map(it=>({
+    core:String((it&&it.t)||'').trim(), emo:'', heat:Number(it&&it.heat)||0,
+    kind:(it&&it.src==='常驻'?'常驻':'实时'), plat:String((it&&it.src)||'全网'),
+    phrase:String((it&&it.t)||''), trend:(it&&it.trend)||null
+  })).filter(x=>x.core);
   const result={};
-  // 碎语 / 心事：实时热点 + 常驻补足（情感/生活类，常驻主题可接受）
-  ['碎语','心事'].forEach(col=>{
-    let arr=byCol[col].slice(0,5);
-    const need=Math.max(0,4-arr.length);
-    (COL_EVERGREEN_BANK[col]||[]).slice(0,need).forEach(core=> arr.push({ core, emo:CORE_FALLBACK[col].emo, heat:0, kind:'常驻' }));
-    const seen=new Set(); const cards=[];
-    arr.forEach(a=>{ if(seen.has(a.core)) return; seen.add(a.core); cards.push(makeTopicCard(col,a)); });
-    result[col]=cards;
+  const uc=cols();
+  uc.forEach((c,ci)=>{
+    const off=list.length ? (ci%list.length) : 0;
+    const picked=shuffle ? list.slice(off).concat(list.slice(0,off)) : list;
+    result[c.key]=picked.slice(0,5).map((a,ai)=>makeTopicCard(c.key, a, ci+ai));
   });
-  // 留声：真实作品数据（实时优先/库），不编造常驻
-  result['留声'] = genLiuSheng(music, shuffle);
   return result;
 }
-function makeTopicCard(col, a){
-  const tpl=COL_TOPIC_GEN[col];
-  const title=tpl.titles[Math.floor(Math.random()*tpl.titles.length)](a.core);
-  return { title, points:tpl.points(a.core,a.emo), kind:a.kind, heat:a.heat, plat:a.plat, phrase:a.phrase, trend:a.trend };
+function makeTopicCard(col, a, off){
+  const tpl=GENERIC_TOPIC_TPL[(Number(off)||0) % GENERIC_TOPIC_TPL.length];
+  const title=tpl.replace(/\{\{kw\}\}/g, a.core.slice(0,16));
+  return {
+    title, points:[
+      '角度：从这句真实热词切入，写你自己的观察与感受。',
+      '金句方向：把情绪落在一句具体、可被转发的话上。',
+      '评论入口：「你有没有过类似的时刻？」',
+    ], kind:a.kind, heat:a.heat, plat:a.plat, phrase:a.phrase, trend:a.trend
+  };
 }
+function shuffleArr(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
 function renderInspire(){
   const data=state.colTopics||{};
   const hasAny=Object.keys(data).some(k=>data[k]&&data[k].length);
   if(!hasAny){
-    return `<div class="five-empty"><div>还没有选题灵感。点「🔄 生成选题灵感」生成各合集选题。</div></div>`;
+    return `<div class="five-empty"><div>还没有选题灵感。点「🔄 生成选题灵感」生成各分类选题。</div></div>`;
   }
-  return COLLECTIONS.map(c=>{
+  return cols().map(c=>{
     const cards=(data[c.key]||[]).map((cd,ki)=> colTopicHtml(c, cd, ki)).join('');
     return `<div class="col-block">
       <div class="col-block-head" style="--c:${c.color}">
@@ -1839,34 +1758,23 @@ function renderInspire(){
         <span class="col-block-desc">${esc(c.desc||'')}</span>
         <span class="col-block-count">${(data[c.key]||[]).length} 选题</span>
       </div>
-      <div class="col-topics">${cards || '<div class="col-empty">暂无，点「↻ 换一批」</div>'}</div>
+      <div class="col-topics">${cards || '<div class="col-empty">点「↻ 换一批」</div>'}</div>
     </div>`;
   }).join('');
 }
 function colTopicHtml(c, cd, ki){
-  if(cd.type==='song'){
-    return `<div class="col-topic" style="--c:${c.color}">
-      <div class="col-topic-head">
-        <span class="col-topic-title">「${esc(cd.name)}」—${esc(cd.singer)}</span>
-      </div>
-      <button class="mini" onclick="adoptColTopic('${c.key}',${ki})">＋ 采用</button>
-    </div>`;
-  }
-  // 碎语 / 心事
   return `<div class="col-topic" style="--c:${c.color}">
     <div class="col-topic-head">
       <span class="col-topic-title">${esc(cd.title)}</span>
     </div>
     ${cd.phrase&&cd.plat?`<div class="col-topic-src">${inspireTrendBadge(cd.trend)}🔥 来源：${esc(cd.plat)}热点「${esc(cd.phrase)}」 · ${inspireHeatLabel(cd.heat)}</div>`:''}
     <div class="col-topic-pts">${cd.points.map(p=>`<div class="col-pt">${esc(p)}</div>`).join('')}</div>
-    <button class="mini" onclick="adoptColTopic('${c.key}',${ki})">＋ 采用</button>
+    <button class="mini" onclick="adoptColTopic('${jsAttr(c.key)}',${ki})">＋ 采用</button>
   </div>`;
 }
 function adoptColTopic(col, idx){
   const arr=(state.colTopics||{})[col]||[]; const cd=arr[idx]; if(!cd) return;
-  let content='';
-  if(cd.type==='song') content=`「${cd.name}」—${cd.singer}`;
-  else content=cd.title+'\n'+cd.points.join('\n');
+  const content=cd.title+'\n'+cd.points.join('\n');
   const rec={id:uid(),collection:col,content:content,source:'分栏选题·'+colOf(col).name,tags:[colOf(col).name],status:0,planDate:'',createdAt:Date.now()};
   state.ideas.unshift(rec); save(); renderIdeas(); renderToday();
   flashToast('已采用到 '+colOf(col).name);
@@ -1881,114 +1789,6 @@ const PLAT_PROFILE = {
   kuaishou:{name:'快手', style:'接地气、真实、普通人视角、烟火气。', tip:'用真实镜头讲普通人的故事，方言更亲切。'},
   all:{name:'全网综合', style:'跨平台高热度话题，经多平台验证的安全牌。', tip:'多平台分发时优先选这类已验证话题。'}
 };
-/* —— 选题相关性匹配：把真实热门话题，按五栏核心创作方向做「真实匹配」，不强行归类 ——
-   COL_MATCH.kw 为该栏内容主题词（命中即算相关），strong 为强指示词（命中直接锁定该栏）。
-   matchCollections 返回与本话题真正相关的栏目（按相关度降序），无关则空数组 → 该话题被丢弃。 */
-const COL_MATCH = {
-  // kw=该栏内容主题词（命中即算相关，计 1 分）；strong=强指示词（命中直接 +4，确保明确归类不留平局）
-  碎语:{ kw:['生活','日常','成长','治愈','人生','工作','职场','上班','下班','学习','考试','毕业','求职','面试','租房','独居','自律','焦虑','压力','松弛','慢生活','小确幸','平凡','努力','踏实','通勤','加班','早餐','周末','习惯','一个人','父母','故乡','家乡','和解','自我','清醒','幸福','快乐','年轻人','中年','老年','退休','孩子','教育','读书','运动','健身','旅行','city walk','citywalk','独处','存钱','消费','断舍离','仪式感','好好生活','人间值得','工资','房租','存款','理财','备考'], strong:['生活','人生','工作','日常','成长','治愈','努力','幸福','快乐','考研','考公','考编','上岸','成长治愈','自我成长','小确幸','松弛感','人间清醒','好好生活','内耗','边界感','情绪价值','躺平','内卷','打工人','副业','备考','存钱','租房','独居','自律','焦虑','压力','情绪'] },
-  心事:{ kw:['恋爱','暗恋','分手','失恋','结婚','离婚','婚姻','暧昧','心动','喜欢','前任','异地','出轨','渣男','渣女','遗憾','释然','emo','孤独','思念','想你','哭了','眼泪','委屈','难过','情绪','心里话','闺蜜','兄弟','友情','亲情','家庭','催婚','相亲','表白','陪伴','告别','白月光','意难平','破防','复合','安全感','依赖','聊天','冷战','断联'], strong:['失恋','暗恋','心动','遗憾','释然','emo','孤独','思念','暧昧','分手','出轨','意难平','破防','复合','白月光'] },
-  留声:{ kw:['歌曲','歌','音乐','单曲','专辑','演唱会','现场','翻唱','BGM','OST','旋律','歌词','听歌','歌单','老歌','新歌','宝藏歌曲','耳机','循环','歌手','乐队','钢琴','小提琴','治愈系','rap','说唱','民谣','摇滚','音综','音乐节','出圈','神曲','副歌','vocal','舞台','Live','热歌榜','改编','合唱'], strong:['歌词','歌单','单曲循环','演唱会','旋律','翻唱','现场','BGM','OST','音乐节'] }
-};
-/* 增强：补充生活/日常类关键词，让更多抖音生活向热点能进入碎语赛道（第一性原理：抖音生活类热点最贴合本号调性） */
-if(COL_MATCH['碎语']){ COL_MATCH['碎语'].kw.push('老家','回家','假期','旅行','国庆','春节','周末','烟火气','生活里','小日子','上班路上','下班','City Walk','citywalk'); }
-function matchCollections(text){
-  const t=text||''; const out=[];
-  Object.keys(COL_MATCH).forEach(col=>{
-    const m=COL_MATCH[col]; let s=0; let hit=null;
-    m.kw.forEach(k=>{ if(t.indexOf(k)!==-1){ s+=1; if(!hit) hit=k; } });
-    if(m.strong && m.strong.some(k=>t.indexOf(k)!==-1)){ s+=4; const sk=m.strong.find(k=>t.indexOf(k)!==-1); if(sk) hit=sk; }
-    const thr = (col==='碎语')?2:1;   // 碎语为人生/日常大范畴，需 ≥2 分避免什么都算碎语；其余 ≥1 即视为相关
-    if(s>=thr) out.push({key:col, score:s, hit:hit});
-  });
-  out.sort((a,b)=> b.score-a.score);
-  return out;
-}
-/* —— 五栏选题生成器：把「真实热点」转译为各栏目专属选题（不展示热榜、绝不生硬结合）—— */
-const CORE_FAMILY = {
-  life:    {core:'平凡日子里的微光', emo:'踏实的小确幸'},
-  tired:   {core:'心里那点说不清的累', emo:'想逃又无处可去'},
-  alone:   {core:'一个人也要好好过', emo:'独立又有点孤单'},
-  exam:    {core:'为梦想熬过的那些夜', emo:'孤单又倔强'},
-  work:    {core:'成年人的体面与不容易', emo:'疲惫却还在撑'},
-  heal:    {core:'慢慢和自己和解', emo:'温柔地松了口气'},
-  love_end:{core:'爱过又走散的人', emo:'遗憾又释然'},
-  like:    {core:'没说出口的喜欢', emo:'小心翼翼的心动'},
-  regret:  {core:'那个回不去的瞬间', emo:'意难平'},
-  quiet:   {core:'一个人慢慢消化的情绪', emo:'安静的难过'},
-  close:   {core:'亲密关系里的拉扯', emo:'委屈与清醒'},
-  family:  {core:'家人之间说不出的话', emo:'爱与束缚'},
-  song:    {core:'某个失眠的夜晚', emo:'说不出的心事'},
-  live:    {core:'现场那一刻的共振', emo:'说不出的心事'},
-};
-const CORE_KEY2FAM = {
-  '慢生活':'heal','成长治愈':'heal','自我成长':'heal','小确幸':'life','松弛感':'heal','人间清醒':'heal','好好生活':'life','生活':'life','人生':'life','工作':'work','日常':'life','成长':'heal','治愈':'heal','努力':'life','幸福':'life','快乐':'life','考研':'exam','考公':'exam','考编':'exam','上岸':'exam','备考':'exam','内耗':'tired','边界感':'tired','情绪价值':'tired','躺平':'work','内卷':'work','打工人':'work','副业':'work','存钱':'alone','租房':'alone','独居':'alone','自律':'alone','焦虑':'tired','压力':'tired','情绪':'tired',
-  '失恋':'love_end','暗恋':'like','心动':'like','遗憾':'regret','释然':'quiet','emo':'quiet','孤独':'quiet','思念':'quiet','暧昧':'like','分手':'love_end','出轨':'close','意难平':'regret','破防':'regret','复合':'love_end','白月光':'like','恋爱':'close','结婚':'close','离婚':'close','婚姻':'close','异地':'close','前任':'love_end','委屈':'close','难过':'quiet','亲情':'family','家庭':'family','催婚':'family','父母':'family','告别':'quiet',
-  '歌词':'song','歌单':'song','单曲循环':'song','演唱会':'live','旋律':'song','翻唱':'song','现场':'live','BGM':'song','OST':'song','音乐节':'live','歌曲':'song','歌':'song','音乐':'song','专辑':'song','老歌':'song','新歌':'song','耳机':'song','循环':'song','歌手':'live','乐队':'live','治愈系':'song','说唱':'song','民谣':'song','摇滚':'song','神曲':'song','副歌':'song','vocal':'song','舞台':'live','Live':'live','音综':'song',
-};
-const CORE_FALLBACK = {
-  碎语:{core:'平凡日子里的微光', emo:'踏实的小确幸'},
-  心事:{core:'心里没说出口的话', emo:'安静的难过'},
-  留声:{core:'某个失眠的夜晚', emo:'说不出的心事'},
-};
-function deriveCore(hit, col){
-  if(hit && CORE_KEY2FAM[hit] && CORE_FAMILY[CORE_KEY2FAM[hit]]) return CORE_FAMILY[CORE_KEY2FAM[hit]];
-  return CORE_FALLBACK[col] || {core:'生活里的小事', emo:'温柔的触动'};
-}
-const COL_TOPIC_GEN = {
-  碎语:{
-    titles:[(c)=>`${c}，想慢下来和你说几句`,(c)=>`${c}，藏着慢慢来的勇气`,(c)=>`今天不想讲道理，只想聊聊${c}`],
-    points:(c,e)=>[
-      `角度：用日常比喻把${c}讲成一句温柔提醒，不评判、不鸡汤。`,
-      `金句方向：「你不必急着变好，${c}本身就有意义。」`,
-      `评论入口：「你最近有没有一个，想慢下来好好说的时刻？」`,
-    ],
-  },
-  心事:{
-    titles:[(c)=>`关于${c}，我想说点不敢发在朋友圈的话`,(c)=>`${c}，是我们都不愿提起的那点委屈`,(c)=>`有些${c}，只能写在只有自己看得到的日记里`],
-    points:(c,e)=>[
-      `角度：写一个具体瞬间（时间/地点/动作），别概括，让有同样经历的人看见自己。`,
-      `金句方向：「${e}最深的样子，是笑着笑着就沉默了。」`,
-      `评论入口：「你也有过${e}却没人可说的时刻吗？」`,
-    ],
-  },
-  留声:{
-    titles:[(c)=>`为${c}，挑一首深夜单曲循环的歌`,(c)=>`${c}，需要这样一首歌陪你`,(c)=>`把${c}写进歌单的第几首`],
-    points:(c,e)=>[
-      `角度：选温暖/治愈向 BGM，在情绪最高点轻轻推上来，让旋律接住没说完的话。`,
-      `金句方向：「有些${e}，音乐比语言更懂。」`,
-      `评论入口：「有没有一首歌，一听就让你想起${e}？」`,
-    ],
-  },
-};
-const COL_EVERGREEN_BANK = {
-  碎语:['平凡日子里的微光','慢慢和自己和解','一个人的充电时刻','和不完美的自己和解'],
-  心事:['没说出口的喜欢','爱过又走散的人','家人之间说不出的话','那个没说再见的告别'],
-  留声:['某个失眠的夜晚','说不出的心事','现场那一刻的共振','单曲循环的那首老歌'],
-};
-/* ============ 留声：真实作品数据（非编造常驻，实时优先） ============ */
-/* 离线兜底歌单：实时/同源歌曲库均不可用时，留声栏仍有真实可采用的歌曲（避免崩溃，也保证离线可用） */
-const FALLBACK_SONGS = [
-  {name:'晚安', singer:'颜人中'}, {name:'错位时空', singer:'艾辰'}, {name:'水星记', singer:'郭顶'},
-  {name:'句句未提', singer:'于果'}, {name:'其实都没有', singer:'薛之谦'}, {name:'哑巴', singer:'薛之谦'},
-  {name:'如愿', singer:'王菲'}, {name:'平凡之路', singer:'朴树'}, {name:'晴天文案', singer:''},{name:'起风了', singer:'买辣椒也用券'},
-  {name:'孤勇者', singer:'陈奕迅'}, {name:'路过人间', singer:'李宗盛'}, {name:'给你们', singer:'张宇'},
-  {name:'小幸运', singer:'田馥甄'}, {name:'可惜没如果', singer:'林俊杰'}, {name:'夜空中最亮的星', singer:'逃跑计划'},
-  {name:'岁月神偷', singer:'金玟岐'}, {name:'体面', singer:'于文文'}, {name:'说散就散', singer:'JC陈泳彤'},
-  {name:'慢慢喜欢你', singer:'莫文蔚'},
-];
-function shuffleArr(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
-
-// 晚风留声：从真实歌曲库/实时歌单生成结构化选题（非编造常驻，实时优先）
-function genLiuSheng(music, shuffle){
-  let list = (music && music.length)? music.slice() : FALLBACK_SONGS.slice();
-  if(shuffle) shuffleArr(list);
-  const isLive = (music && music.length)>0;
-  return list.slice(0,6).map(it=>({
-    type:'song', name:it.name, singer:it.singer
-  }));
-}
-
 function inspireHeatLabel(h){
   // 「高热度·高关注·高话题量」合并为单一综合热度信号（代理已归一化），不拆成三项分别展示
   h=Number(h)||0;
@@ -2045,7 +1845,6 @@ async function copyProxyCmd(){
 function fmtHeat(n){ n=Number(n)||0; if(n>=100000000) return (n/100000000).toFixed(1)+'亿'; if(n>=10000) return (n/10000).toFixed(1)+'万'; return String(n); }
 const HOT_TITLE_MAX=80, HOT_ANGLE_MAX=120, HOT_TAG_MAX=12;
 async function applyLiveItems(items){
-  /* 清洗：兼容「{t,plat}」旧格式与「{title,col,plat,angle,tag}」托管格式；剔除空/非法、压缩空白、截断、去重 */
   const seen=new Set();
   const clean=(Array.isArray(items)?items:[]).map(it=>{
     if(!it || typeof it!=='object') return null;
@@ -2066,47 +1865,23 @@ async function applyLiveItems(items){
   items=clean;
   const now=Date.now();
   LAST_LIVE_ITEMS = items.slice();
-  const mapped=items.map((it,i)=>{
-    const col=it.col || guessCol(it.t);
-    return {
-      id:'live'+now+'_'+i, title:it.t,
-      angle: it.angle || ('实时热点 · 网友正在讨论，可切入你的'+colOf(col).name+'视角'),
-      col: col,
-      tags: it.tag ? [it.tag] : [],
-      source:'热点库·'+(it.plat||''), live:true, fetchedAt:now,
-      heat:Number(it.heat)||0, trend:it.trend||null, fromPhrase:it.t, fromPlat:it.src||it.plat||''
-    };
-  });
-  /* 用实时热词 × 各栏目赛道，生成严格对口的选题（联网为主 · 每刷新鲜）—— 非结构化栏目 */
+  const ck=defaultColKey();
+  const mapped=items.map((it,i)=>({
+    id:'live'+now+'_'+i, title:it.t,
+    angle: it.angle || GENERIC_ANGLE,
+    col: (it.col && cols().some(c=>c.key===it.col)) ? it.col : ck,
+    tags: it.tag ? [it.tag] : [],
+    source:'热点库·'+(it.plat||''), live:true, fetchedAt:now,
+    heat:Number(it.heat)||0, trend:it.trend||null, fromPhrase:it.t, fromPlat:it.src||it.plat||''
+  }));
+  const uc=cols();
   let generated=[];
-  COLLECTIONS.forEach(c=>{ if(!STRUCTURED_COLS.has(c.key)) generated = generated.concat(genColTopics(c.key, items, 4, colTopicRot)); });
-  /* 实时参考：结构化选题（联网即拉取真实歌曲，标「实时参考」浮前；离线则退回种子参考） */
-  const selfTags=(state.tagPool||[]).filter(x=>x.self).map(x=>x.tag);
-  bumpNonce();
-  let liveSongs=[];
-  try{
-    [liveSongs] = await Promise.all([
-      fetchLiveSongs(6, items, selfTags).catch(()=>[])
-    ]);
-  }catch(e){ console.warn('[live] 结构化实时参考获取异常：', e&&e.message); }
-  const cL=colOf('留声');
-  const liveStruct=[];
-  (liveSongs||[]).forEach(s=> liveStruct.push(makeStructTopic('留声',cL,s,now,true)));
-  /* 离线种子兜底：仅当某栏无实时参考时才补种子（保证离线/失败仍可见，标「参考·离线」） */
-  const offlineStruct=[];
-  STRUCTURED_COLS.forEach(col=>{
-    if(!liveStruct.some(h=>h.col===col)){
-      (COL_TOPIC_TPL[col]||[]).forEach(s=> offlineStruct.push(makeStructTopic(col, colOf(col), s, now, false)));
-    }
-  });
-  /* 非结构化离线参考库（账号选题库）保留在末尾 */
-  const localRef = safeArr(state.hotTopics).filter(h=> !h.live && !h.generated && !STRUCTURED_COLS.has(h.col) && h.title);
-  const head = mapped.slice(0,6);
-  state.hotTopics = head.concat(liveStruct).concat(generated).concat(localRef).concat(mapped.slice(6)).concat(offlineStruct).slice(0,64);
-  /* 标签池：优先用热点自带 tag，否则从标题提炼 */
+  items.slice(0,6).forEach((it,i)=>{ generated=generated.concat(genColTopics(uc[i%uc.length].key, [it], 1, colTopicRot+i)); });
+  const localRef = safeArr(state.hotTopics).filter(h=> !h.live && !h.generated && h.title && isKnownCol(h.col));
+  state.hotTopics = mapped.slice(0,6).concat(generated).concat(localRef).concat(mapped.slice(6)).slice(0,64);
   syncTagPoolFromHot(items.map(it=> it.tag || it.t), now);
   save(); renderHotTopics(); recomputeSelfHit(); if(document.getElementById('tagSuggest')) refreshTagSuggest();
-  if(!silentLive) flashToast('已更新 '+mapped.length+' 条实时热点 + '+generated.length+' 条栏目选题 + '+liveStruct.length+' 条实时参考');
+  if(!silentLive) flashToast('已更新 '+mapped.length+' 条实时热点 + '+generated.length+' 条通用选题');
 }
 function btnReset(){
   const btn=document.getElementById('hotRefresh');
@@ -2115,19 +1890,17 @@ function btnReset(){
 }
 /* 用实时热词填充某栏句式模板，生成严格对口的栏目选题（live+generated 标记） */
 function genColTopics(colKey, liveItems, maxN, rot){
-  if(STRUCTURED_COLS.has(colKey)) return buildStructuredTopics(colKey, liveItems, maxN, rot);
-  const tpl = COL_TOPIC_TPL[colKey]||[]; const angle = COL_ANGLE[colKey]||'';
   const c = colOf(colKey);
   const trends = (liveItems||[]).map(x=>(x&&(x.t||x.title))||'').filter(Boolean).slice(0,24);
-  if(!tpl.length || !trends.length) return [];
-  const out=[]; const now=Date.now(); const off=(rot||0); let ti=off;
+  if(!trends.length) return [];
+  const out=[]; const now=Date.now(); let ti=rot||0;
   for(const kw of trends){
-    const tt=String(kw).replace(/^[#\s]+/,'').slice(0,16);
+    const tt=String(kw).replace(/^[#\s「」]+|[#\s「」]+$/g,'').slice(0,16);
     if(!tt) continue;
-    const title = tpl[ti % tpl.length].replace(/\{\{kw\}\}/g, tt);
+    const title = GENERIC_TOPIC_TPL[ti % GENERIC_TOPIC_TPL.length].replace(/\{\{kw\}\}/g, tt);
     out.push({
-      id:'gen'+now+'_'+colKey+'_'+out.length, title:title, angle:angle,
-      col:colKey, tags:[c.name.replace('晚风','')], source:'实时选题·'+c.name,
+      id:'gen'+now+'_'+colKey+'_'+out.length, title:title, angle:GENERIC_ANGLE,
+      col:colKey, tags:[], source:'实时选题·'+c.name,
       live:true, generated:true, fetchedAt:now, fromKw:tt
     });
     ti++;
@@ -2135,110 +1908,17 @@ function genColTopics(colKey, liveItems, maxN, rot){
   }
   return out;
 }
-/* —— 结构化选题引擎（晚风留声）——
-   联网优先：实时热词命中种子作品 → 标记为「实时」浮到前面；
-   本地种子仅参考：未命中的作品按 rot 旋转补足，标记为「参考·离线」。 */
-const STRUCTURED_COLS = new Set(['留声']);
-
-function makeStructTopic(colKey, c, seed, now, isLive){
-  const meta = Object.assign({kind:colKey}, seed);
-  let title='';
-  if(colKey==='留声') title = '「'+seed.name+'」—'+seed.singer;
-  const refTag = (seed.singer||'');
-  return {
-    id:'gen'+now+'_'+colKey+'_'+seed.name,
-    title:title, meta:meta,
-    col:colKey,
-    tags:[c.name.replace('晚风',''), refTag].filter(Boolean),
-    source: isLive ? ('实时·'+c.name) : ('参考·离线·'+c.name),
-    live:!!isLive, generated:true, seedRef:!isLive, fetchedAt:now
-  };
-}
-
-/* 联网优先：把实时热词匹配到种子作品（命中即标记为实时，最多取 3 条） */
-function matchLiveToSeed(colKey, liveItems, seeds){
-  const items=(liveItems||[]).map(x=>String((x&&(x.t||x.title))||'')).filter(Boolean);
-  const res=[]; const seen=new Set();
-  for(const it of items){
-    for(const s of seeds){
-      if(seen.has(s.name)) continue;
-      if(it.indexOf(s.name)>=0 || (s.author&&it.indexOf(s.author)>=0) || (s.singer&&it.indexOf(s.singer)>=0) || (s.actor&&it.indexOf(s.actor)>=0)){
-        res.push(s); seen.add(s.name);
-        if(res.length>=3) return res;
-      }
-    }
-  }
-  return res;
-}
-
-function buildStructuredTopics(colKey, liveItems, maxN, rot){
-  const seeds = COL_TOPIC_TPL[colKey]||[];
-  if(!seeds.length) return [];
-  const c = colOf(colKey);
-  const now = Date.now();
-  const matched = matchLiveToSeed(colKey, liveItems, seeds);              // 联网优先：实时命中
-  const liveTopics = matched.map(s=> makeStructTopic(colKey,c,s,now,true));
-  const usedNames = new Set(matched.map(s=>s.name));
-  const rest = seeds.filter(s=>!usedNames.has(s.name));                   // 本地种子仅参考
-  const n = rest.length||1;
-  const off = ((((rot||0)%n)+n)%n);
-  const rotated = rest.slice(off).concat(rest.slice(0,off));
-  const fill = rotated.map(s=> makeStructTopic(colKey,c,s,now,false));
-  return liveTopics.concat(fill).slice(0, Math.max(1, maxN||6));
-}
-
-/* ============ 三栏结构化选题 · 同源实时参考数据源 ============ */
-/* 数据源：仓库内 wfyy/data/{poems,quotes,songs}.json（与页面同源，无跨域问题，稳定可用）。
-   每次刷新用 _refreshNonce 轮换取样窗口 + 轻量洗牌，保证「每次点击都看到不同参考」。
-   内联 SEED_* 仅作 file:// 直接打开时的兜底（同源 JSON 不可用时）。 */
-let _refreshNonce = (Date.now()|0) >>> 0;
-function bumpNonce(){ _refreshNonce = (_refreshNonce + 1) >>> 0; return _refreshNonce; }
-
 async function loadJson(name){
   if(typeof fetch!=='function') return null;
   try{
     const r = await withTimeout(fetch('./data/'+name+'.json', {cache:'no-store'}), 6000);
     if(r && r.ok) return await r.json();
-  }catch(e){ /* 同源 JSON 不可用（如 file:// 直接打开）：返回 null 走内联兜底 */ }
+  }catch(e){}
   return null;
 }
-/* 从池中取 n 条：按 nonce 轮换取样窗口 + 确定性洗牌，保证刷新间稳定且彼此不同 */
-function samplePool(pool, n, nonce){
-  if(!Array.isArray(pool) || !pool.length) return [];
-  n = n||6;
-  const len = pool.length;
-  const start = nonce % len;
-  const win = [];
-  for(let i=0; i<len && win.length<n*2; i++) win.push(pool[(start+i)%len]);
-  let arr = win.slice();
-  let seed = (nonce>>>0) || 1;
-  for(let i=arr.length-1; i>0; i--){ seed = (seed*1103515245+12345)>>>0; const j = seed % (i+1); const t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
-  return arr.slice(0, n);
-}
 
-/* 晚风留声：同源歌曲库（每次刷新轮换不同歌） */
-async function fetchLiveSongs(n, items, selfTags){
-  const data = await loadJson('songs');
-  return samplePool((data && data.length) ? data : SEED_LIUSHENG, n||6, _refreshNonce);
-}
-/* 聚焦某结构化栏目时「↻ 本栏换一批」：重新拉取该栏实时参考（失败退回种子） */
-async function refreshStructuredCol(colKey){
-  const now=Date.now(); const c=colOf(colKey); if(!c) return;
-  bumpNonce();
-  const selfTags=(state.tagPool||[]).filter(x=>x.self).map(x=>x.tag);
-  let items=[];
-  try{
-    if(colKey==='留声') items=await fetchLiveSongs(6, LAST_LIVE_ITEMS, selfTags).catch(()=>[]);
-  }catch(e){}
-  let cards=items.map(s=> makeStructTopic(colKey,c,s,now,true));
-  if(!cards.length){ (COL_TOPIC_TPL[colKey]||[]).forEach(s=> cards.push(makeStructTopic(colKey,c,s,now,false))); }
-  state.hotTopics = safeArr(state.hotTopics).filter(h=> !(h.col===colKey && h.meta)).concat(cards);
-  save(); renderHotTopics();
-  flashToast('已换一批「'+c.name+'」实时参考');
-}
 /* 聚焦某栏时「↻ 本栏换一批」：复用最近实时热词，按偏移生成不同句式的该栏选题 */
 function refreshColTopics(colKey){
-  if(STRUCTURED_COLS.has(colKey)){ refreshStructuredCol(colKey); return; }
   colTopicRot = (colTopicRot+1) % 101;
   const src = LAST_LIVE_ITEMS.length ? LAST_LIVE_ITEMS : safeArr(state.hotTopics).filter(h=>h.live && !h.generated).map(h=>({t:h.title}));
   const gen = genColTopics(colKey, src, 6, colTopicRot);
@@ -2288,10 +1968,10 @@ function syncTagPoolFromHot(items, now){
   /* 热度：标签在实时条目中出现条数（跨条目出现越多 = 越热），作为「热度最高」排序依据 */
   const heatOf={};
   (items||[]).forEach(it=>{ const t=(it.t||''); words.forEach(w=>{ const tw=hotToTag(w); if(tw && t.indexOf(tw)!==-1) heatOf[tw]=(heatOf[tw]||0)+1; }); });
-  const gen=words.map(w=>{ const tag=hotToTag(w); return {plat:'通用',col:guessCol(w),tag,live:true,fetchedAt:now,heat:heatOf[tag]||1}; }).filter(x=>x.tag&&x.tag.length>=2);
+  const gen=words.map(w=>{ const tag=hotToTag(w); return {plat:'通用',col:'',tag,live:true,fetchedAt:now,heat:heatOf[tag]||1}; }).filter(x=>x.tag&&x.tag.length>=2);
   const keep=(state.tagPool||[]).filter(x=>!x.live);
-  const seen=new Set(keep.map(x=>x.plat+'|'+x.col+'|'+x.tag));
-  gen.forEach(x=>{ const k=x.plat+'|'+x.col+'|'+x.tag; if(!seen.has(k)){ seen.add(k); keep.push(x); } });
+  const seen=new Set(keep.map(x=>x.tag));
+  gen.forEach(x=>{ const k=x.tag; if(!seen.has(k)){ seen.add(k); keep.push(x); } });
   state.tagPool=keep.slice(-200);
   state.tagUpdated=now;
 }
@@ -2334,10 +2014,10 @@ async function fetchLiveTagCandidates(){
 function syncTagPoolFromHotLive(cands, now){
   if(!now) now=Date.now();
   if(!cands||!cands.length) return;
-  const gen=cands.map(c=>({plat:c.plat||'抖音',col:guessCol(c.tag),tag:c.tag,live:true,fetchedAt:now,heat:Number(c.heat)||1,hitLive:false})).filter(x=>x.tag&&x.tag.length>=2&&x.tag.length<=14);
+  const gen=cands.map(c=>({plat:c.plat||'抖音',col:'',tag:c.tag,live:true,fetchedAt:now,heat:Number(c.heat)||1,hitLive:false})).filter(x=>x.tag&&x.tag.length>=2&&x.tag.length<=14);
   const keep=(state.tagPool||[]).filter(x=>!x.live);   // live 维度每次重算，不无限堆积
-  const seen=new Set(keep.map(x=>x.plat+'|'+x.col+'|'+x.tag));
-  gen.forEach(x=>{ const k=x.plat+'|'+x.col+'|'+x.tag; if(!seen.has(k)){ seen.add(k); keep.push(x); } });
+  const seen=new Set(keep.map(x=>x.tag));
+  gen.forEach(x=>{ const k=x.tag; if(!seen.has(k)){ seen.add(k); keep.push(x); } });
   state.tagPool=keep.slice(-200);
   state.tagUpdated=now;
 }
@@ -2346,27 +2026,15 @@ function tagPoolNote(){
   return '离线标签库 · 抓取于 '+TAG_FETCHED+'（打开时自动实时更新，也可点「↻ 刷新标签」）';
 }
 function getTagSuggest(colKey, plats){
-  if(!colKey) colKey='碎语';
   const pool=state.tagPool||[];
   const map=new Map(); const out=[];
-  const add=x=>{ const k=x.col+'|'+x.tag; const ex=map.get(k);
+  const add=x=>{ const k=x.tag; const ex=map.get(k);
     if(ex){ ex.live=ex.live||!!x.live; ex.self=ex.self||!!x.self; ex.hitLive=ex.hitLive||!!x.hitLive; ex.ent=ex.ent||!!x.ent; }
-    else { const o={tag:x.tag,col:x.col,live:!!x.live,self:!!x.self,hitLive:!!x.hitLive,ent:!!x.ent}; map.set(k,o); out.push(o); } };
-  /* 0) 当前文案里的结构化实体（最高优先，用户明确要的：古诗·作者 / 剧名 / 角色演员 / 歌名—歌手） */
-  try{
-    extractEntities(fieldVal('f_title'), fieldVal('f_text'), colKey).forEach(t=>{ const x={tag:t,col:guessCol(t),live:false,self:false,hitLive:false,ent:true}; const k=x.col+'|'+x.tag; if(!map.has(k)){ map.set(k,x); out.push(x); } });
-  }catch(e){}
-  pool.filter(x=>x.hitLive && x.col===colKey).forEach(add);            // ① 高契合：命中实时热点（最优先推荐）
-  pool.filter(x=>x.live && !x.hitLive && x.col===colKey).forEach(add); // ② 实时热点（未命中我的主题）
-  pool.filter(x=>x.self && !x.hitLive && x.col===colKey).forEach(add); // ③ 我的文案主题（未命中热点）
-  pool.filter(x=>!x.live && !x.self && x.col===colKey).forEach(x=>{ if(plats.indexOf(x.plat)>=0) add(x); }); // ④ 离线种子（按平台）
-  /* ⑤ 抖音/全网实时热词中与「当前主题」真正相关的（跨合集也纳入，标🔥），让建议面板也是实时热标而非只用内置 */
-  try{
-    const th=themeProfile(fieldVal('f_title'), fieldVal('f_text'));
-    const liveRest=pool.filter(x=>x.live && !map.has(x.col+'|'+x.tag));
-    liveRest.map(x=>({x,sim:themeSimScore(x.tag,th)})).filter(o=>o.sim>=0.18)
-      .sort((a,b)=>b.sim-a.sim).slice(0,8).forEach(o=>{ const x=o.x; if(!map.has(x.col+'|'+x.tag)){ const o2={tag:x.tag,col:x.col,live:true,self:false,hitLive:false}; map.set(x.col+'|'+x.tag,o2); out.push(o2); } });
-  }catch(e){}
+    else { const o={tag:x.tag,col:x.col||'',live:!!x.live,self:!!x.self,hitLive:!!x.hitLive,ent:!!x.ent}; map.set(k,o); out.push(o); } };
+  pool.filter(x=>x.hitLive).forEach(add);
+  pool.filter(x=>x.live && !x.hitLive).forEach(add);
+  pool.filter(x=>x.self && !x.hitLive).forEach(add);
+  pool.filter(x=>!x.live && !x.self).forEach(add);
   return out.slice(0,30);
 }
 function refreshTagSuggest(){
@@ -2446,8 +2114,7 @@ function themePickTags(colKey, plats, title, text, n, extraLive){
     if(ex){ ex.live=ex.live||live; ex.self=ex.self||self; ex.hitLive=ex.hitLive||hitLive; if(heat) ex.heat=Math.max(ex.heat||0,heat); return; }
     candMap.set(kl,{tag,col:guessCol(tag),live,self,hitLive,heat:heat||0,src:src||''});
   };
-  extractEntities(title,text,colKey).forEach(t=>add(t,false,false,false,0,'entity'));        // ① 结构化实体（歌名—歌手）最高优先
-  extractSelfTags(title,text,colKey).forEach(t=>add(t,false,true,false,0,'self'));            // ② 情感主题词典（氛围向，天然相关）
+    extractSelfTags(title,text,colKey).forEach(t=>add(t,false,true,false,0,'self'));            // ② 情感主题词典（氛围向，天然相关）
   extractBodyTags(text).forEach(t=>add(t,false,false,false,0,'body'));                       // ③ 文案原文实挖（内容向，最贴合）
   (state.tagPool||[]).filter(x=>x.live).forEach(x=>add(x.tag,true,false,!!x.hitLive,x.heat||1,'pool'));   // ④ 实时热门（含抖音真实热度）
   (state.tagPool||[]).filter(x=>x.self).forEach(x=>add(x.tag,false,true,!!x.hitLive,x.heat||0,'self'));    // ⑤ 我的文案主题池
@@ -2470,7 +2137,7 @@ function themePickTags(colKey, plats, title, text, n, extraLive){
 }
 function refreshTagPool(){
   const btn=document.querySelector('#tagSuggest .btn-soft');
-  const curCol=document.getElementById('f_col'); const colKey=curCol?curCol.value:'碎语';
+  const curCol=document.getElementById('f_col'); const colKey=curCol?curCol.value:defaultColKey();
   const curPlats=[...document.querySelectorAll('#f_plats input:checked')].map(i=>i.value);
   const title=fieldVal('f_title'), text=fieldVal('f_text');
   const runPick=(liveCands)=>{
@@ -2523,10 +2190,10 @@ function computeRhythm(){
   const all=Object.values(byCol);
   if(!all.length) return {last:null,next:null};
   const last=all.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
-  const keys=COLLECTIONS.map(c=>c.key);
+  const keys=cols().map(c=>c.key);
   const dated=keys.map(k=>({key:k,date:byCol[k]?byCol[k].date:'0000-00-00'}));
   const others=dated.filter(d=>d.key!==last.collection).sort((a,b)=>a.date.localeCompare(b.date));
-  return {last:last.collection, next:others[0].key};
+  return {last:last.collection, next:others.length?others[0].key:null};
 }
 function renderRhythm(){
   const box=document.getElementById('rhythmCard');
@@ -2565,30 +2232,30 @@ function flashToast(msg){
   clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1900);
 }
 
-/* 已移除合集（诗笺 / 映言）的历史数据：既不能算进现有合集，也不能悄悄丢失——
-   单独归为「未归类」，默认隐藏、不污染任何合集统计，可一键迁移回现有合集或彻底清除。 */
+/* 已删除分类残留的历史数据：既不能算进现有分类，也不能悄悄丢失——
+   单独归为「未归类」，默认隐藏、不污染任何分类统计，可一键迁移回现有分类或彻底清除。 */
 const ORPHAN_KEY='__orphan__';
-function isKnownCol(k){ return !!(k && COLLECTIONS.some(c=>c.key===k)); }
-/* 库数量统计：总数 + 各合集分布（带合集专属色）；未知合集单列「未归类」 */
+function isKnownCol(k){ return !!(k && cols().some(c=>c.key===k)); }
+/* 库数量统计：总数 + 各分类分布（带分类专属色）；未知分类单列「未归类」 */
 function libStatsHtml(arr, activeCol, kind){
   const byCol = {};
-  COLLECTIONS.forEach(c=>byCol[c.key]={total:0,used:0});
+  cols().forEach(c=>byCol[c.key]={total:0,used:0});
   let known=0, orphan=0;
   arr.forEach(x=>{
     if(!isKnownCol(x.collection)){ orphan++; return; }
     byCol[x.collection].total++; if(x.used) byCol[x.collection].used++; known++;
   });
   const totalChip = `<span class="st-total${activeCol?'':' active'}" onclick="setColFilter('${kind}','')">共 ${known} 条</span>`;
-  const orphanChip = orphan ? `<span class="st-sep">·</span><span class="st-col${activeCol===ORPHAN_KEY?' active':''}" style="background:#9a93a8" onclick="setColFilter('${kind}','${ORPHAN_KEY}')" title="属于已移除合集（古诗词 / 台词）的历史数据，默认隐藏且不计入各合集">未归类<b>${orphan}</b></span>` : '';
-  const cols = COLLECTIONS.map(c=>{
+  const orphanChip = orphan ? `<span class="st-sep">·</span><span class="st-col${activeCol===ORPHAN_KEY?' active':''}" style="background:#9a93a8" onclick="setColFilter('${kind}','${ORPHAN_KEY}')" title="属于已删除分类的历史数据，默认隐藏且不计入各分类">未归类<b>${orphan}</b></span>` : '';
+  const colChips = cols().map(c=>{
     if(kind==='mat'){
       const un = byCol[c.key].total-byCol[c.key].used;
-      return `<span class="st-col${activeCol===c.key?' active':''}" style="background:${c.color}" onclick="setColFilter('${kind}','${c.key}')" title="已发 ${byCol[c.key].used} · 未发 ${un}">${c.key}<b><span class="st-pub">已${byCol[c.key].used}</span><span class="st-unpub">未${un}</span></b></span>`;
+      return `<span class="st-col${activeCol===c.key?' active':''}" style="background:${c.color}" onclick="setColFilter('${kind}','${jsAttr(c.key)}')" title="已发 ${byCol[c.key].used} · 未发 ${un}">${esc(c.name)}<b><span class="st-pub">已${byCol[c.key].used}</span><span class="st-unpub">未${un}</span></b></span>`;
     }
-    return `<span class="st-col${activeCol===c.key?' active':''}" style="background:${c.color}" onclick="setColFilter('${kind}','${c.key}')">${c.key}<b>${byCol[c.key].total}</b></span>`;
+    return `<span class="st-col${activeCol===c.key?' active':''}" style="background:${c.color}" onclick="setColFilter('${kind}','${jsAttr(c.key)}')">${esc(c.name)}<b>${byCol[c.key].total}</b></span>`;
   }).join('');
-  const orphanBar = (activeCol===ORPHAN_KEY && orphan) ? `<div style="flex:1 0 100%;background:#f4f1f8;border:1px solid #e3dcee;color:#5a5468;border-radius:11px;padding:9px 12px;font-size:12.5px;line-height:1.6;display:flex;flex-wrap:wrap;align-items:center;gap:8px">⚠ 这些原属已移除的合集（古诗词 / 台词），默认已隐藏、不计入各合集统计。你可把它们移回现有合集，或彻底清除。<button class="mini" onclick="migrateOrphans('${kind}')">移到「${colOf(COLLECTIONS[0].key).name}」</button><button class="mini" onclick="purgeOrphans('${kind}')">彻底清除</button></div>` : '';
-  return totalChip + orphanChip + '<span class="st-sep">·</span>' + cols + orphanBar;
+  const orphanBar = (activeCol===ORPHAN_KEY && orphan) ? `<div style="flex:1 0 100%;background:#f4f1f8;border:1px solid #e3dcee;color:#5a5468;border-radius:11px;padding:9px 12px;font-size:12.5px;line-height:1.6;display:flex;flex-wrap:wrap;align-items:center;gap:8px">⚠ 这些原属已删除分类，默认已隐藏、不计入各分类统计。你可把它们移回现有分类，或彻底清除。<button class="mini" onclick="migrateOrphans('${kind}')">移到「${esc(cols()[0].name)}」</button><button class="mini" onclick="purgeOrphans('${kind}')">彻底清除</button></div>` : '';
+  return totalChip + orphanChip + '<span class="st-sep">·</span>' + colChips + orphanBar;
 }
 /* 未归类（已移除合集残留）数据的迁移 / 清除 */
 function orphanList(kind){
@@ -2598,8 +2265,8 @@ function orphanList(kind){
 function migrateOrphans(kind){
   const list=orphanList(kind);
   if(!list.length){ flashToast('没有待处理的数据'); return; }
-  const target=(COLLECTIONS[0]||{}).key; if(!target) return;
-  if(!confirm('把 '+list.length+' 条「未归类」数据移到「'+colOf(target).name+'」？\n（原属已移除的古诗词 / 台词合集，正文内容会保留）')) return;
+  const target=(cols()[0]||{}).key; if(!target) return;
+  if(!confirm('把 '+list.length+' 条「未归类」数据移到「'+colOf(target).name+'」？\n（原属已删除的分类，正文内容会保留）')) return;
   list.forEach(x=>{ x.collection=target; });
   save();
   if(kind==='work'){ state.workColFilter=''; renderWorks(); } else { state.matColFilter=''; renderMaterials(); }
@@ -2608,7 +2275,7 @@ function migrateOrphans(kind){
 function purgeOrphans(kind){
   const list=orphanList(kind);
   if(!list.length){ flashToast('没有待处理的数据'); return; }
-  if(!confirm('确定彻底删除这 '+list.length+' 条「未归类」数据？\n（原属已移除的古诗词 / 台词合集，删除后不可恢复）')) return;
+  if(!confirm('确定彻底删除这 '+list.length+' 条「未归类」数据？\n（原属已删除的分类，删除后不可恢复）')) return;
   const ids=new Set(list.map(x=>x.id));
   if(kind==='work'){ state.works=safeArr(state.works).filter(x=>!ids.has(x.id)); state.workColFilter=''; renderWorks(); }
   else { state.materials=safeArr(state.materials).filter(x=>!ids.has(x.id)); state.matColFilter=''; renderMaterials(); }
@@ -2709,18 +2376,18 @@ function findSimilarMaterial(inputContent, excludeId){
 function openMaterialModal(id, defaultCol){
   editing={type:'material',id:id||null};
   const m=id? state.materials.find(x=>x.id===id):null;
-  const initCol = m? m.collection : (defaultCol||'碎语');
-  const matTypeOpts = MAT_TYPES.map(t=>`<option value="${t}" ${(m&&m.type===t)||(!m&&MAT_TYPE_DEFAULT[initCol]===t)?'selected':''}>${t}</option>`).join('');
+  const initCol = m? m.collection : defaultColKey();
+  const matTypeOpts = MAT_TYPES.map(t=>`<option value="${t}" ${(m&&m.type===t)||(!m&&'金句'===t)?'selected':''}>${t}</option>`).join('');
   const html=`
     <h3>${m?'编辑素材':'收一条素材'} <span style="font-size:12px;font-weight:500;color:var(--ink2)">· 弹药池</span></h3>
     <div class="warn-box" id="matWarn"></div>
     <div class="row2">
-      <div class="field"><label>归属合集</label><select id="m_col">${colOptions(initCol)}</select></div>
+      <div class="field"><label>所属分类</label><select id="m_col">${colOptions(initCol)}</select></div>
       <div class="field"><label>素材类型</label><select id="m_type">${matTypeOpts}</select></div>
     </div>
-    <div class="field"><label>素材原文（歌词 / 金句 / 其它）</label><textarea id="m_content" placeholder="如：后来，我总算学会了如何去爱" oninput="liveMatCheck()">${m?esc(m.content):''}</textarea></div>
-    <div class="field"><label>出处 / 作者</label><input id="m_author" value="${m?esc(m.author):''}" placeholder="苏轼《定风波》/ 电影《阿甘正传》/ 歌曲《起风了》"></div>
-    <div class="field"><label>主题标签（逗号分隔）</label><input id="m_tags" value="${m?(m.tags||[]).join(', '):''}" placeholder="如：豁达, 苏轼, 古诗"></div>
+    <div class="field"><label>素材原文（金句 / 句子 / 段落）</label><textarea id="m_content" placeholder="如：有些话放在心里，就成了永远的遗憾" oninput="liveMatCheck()">${m?esc(m.content):''}</textarea></div>
+    <div class="field"><label>出处 / 作者</label><input id="m_author" value="${m?esc(m.author):''}" placeholder="如：原创 / 书名 / 采访 / 生活观察"></div>
+    <div class="field"><label>主题标签（逗号分隔）</label><input id="m_tags" value="${m?(m.tags||[]).join(', '):''}" placeholder="如：治愈, 成长, 情绪"></div>
     <div class="field"><label>灵感备注（可选）</label><input id="m_note" value="${m?esc(m.note):''}" placeholder="想做成什么主题 / 搭配什么 BGM…"></div>
     <div class="field"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="m_used" ${m&&m.used?'checked':''} style="width:16px;height:16px;accent-color:var(--primary)"> 已用于作品</label></div>
     <div class="modal-actions">
@@ -2729,7 +2396,7 @@ function openMaterialModal(id, defaultCol){
     </div>`;
   openModal(html);
   document.getElementById('m_col').addEventListener('change',e=>{
-    const def=MAT_TYPE_DEFAULT[e.target.value]||'金句';
+    const def='金句';
     const sel=document.getElementById('m_type'); sel.value=def;
   });
   if(m) liveMatCheck();
@@ -2778,8 +2445,8 @@ function publishFromMaterial(id){
     <h3>素材 → 发布为作品</h3>
     <div class="banner" style="margin-bottom:10px">📎 已按素材自动匹配：合集「<b>${colOf(m.collection).name}</b>」· 标签 · 文案来源（可直接保存，下拉可改合集）</div>
     <div class="warn-box" id="dupWarn"></div>
-    <div class="field"><label>所属合集（已按素材自动匹配）</label><select id="f_col" onchange="refreshTagSuggest()">${colOptions(m.collection||state.activeCol||COLLECTIONS[0].key)}</select></div>
-    <div class="field"><label>标题 / 文案主题（给发布的视频或图文起一个标题）</label><input id="f_title" value="" placeholder="如：一蓑烟雨任平生 · 苏轼的豁达" oninput="liveDupCheck();runCompliance()"></div>
+    <div class="field"><label>所属分类（已按素材自动匹配）</label><select id="f_col" onchange="refreshTagSuggest()">${colOptions(m.collection||state.activeCol||cols()[0].key)}</select></div>
+    <div class="field"><label>标题 / 文案主题（给发布的视频或图文起一个标题）</label><input id="f_title" value="" placeholder="如：允许自己偶尔慢下来" oninput="liveDupCheck();runCompliance()"></div>
     <div class="src-prev">📎 素材来源：原文「<b>${esc(m.content)}</b>」${m.author?` · 出处「<b>${esc(m.author)}</b>」`:''}${m.type?` · 类型「${esc(m.type)}」`:''}</div>
     <div class="field"><label>文案 / 简介（已带入素材原文与出处，可补充旁白）</label><textarea id="f_text" placeholder="补充视频旁白或文案…" oninput="runCompliance()">${esc((m.content||'')+(m.author?'\n（出处：'+m.author+'）':''))}</textarea>
     ${titleVariantsHTML(m)}</div>
@@ -2866,7 +2533,7 @@ function renderData(){
   }
 
   // ===== 基础聚合（合集维度） =====
-  const byCol = COLLECTIONS.map(c=>{
+  const byCol = cols().map(c=>{
     const ws=dataWorks.filter(w=>w.collection===c.key);
     const plays=ws.reduce((s,w)=>s+(wm(w).plays),0);
     const likes=ws.reduce((s,w)=>s+(wm(w).likes),0);
@@ -2906,7 +2573,7 @@ function renderData(){
     const h=c.count/maxCount*(chartH-50); const x=10+i*(barW+gap);
     bars+=`<rect x="${x}" y="${baseY-h}" width="${barW}" height="${h}" rx="6" fill="${c.color}"/>`;
     bars+=`<text x="${x+barW/2}" y="${baseY-h-7}" text-anchor="middle" font-size="12" fill="#2E2A36" font-weight="700">${c.count}</text>`;
-    bars+=`<text x="${x+barW/2}" y="${baseY+16}" text-anchor="middle" font-size="10.5" fill="#8A8594">${c.name.slice(2)}</text>`;
+    bars+=`<text x="${x+barW/2}" y="${baseY+16}" text-anchor="middle" font-size="10.5" fill="#8A8594">${shortColName(c)}</text>`;
   });
   const barSvg=`<svg viewBox="0 0 ${chartW} ${chartH}" width="100%" preserveAspectRatio="xMidYMid meet" style="max-height:200px">${bars}<line x1="6" y1="${baseY}" x2="${chartW-4}" y2="${baseY}" stroke="#ECE7DF"/></svg>`;
 
@@ -2914,7 +2581,7 @@ function renderData(){
   const totalInterD=byCol.reduce((s,c)=>s+c.inter,0)||1;
   let donut='', off=0, cx=90, cy=90, r=62, C=2*Math.PI*r;
   byCol.forEach(c=>{ if(c.inter<=0)return; const frac=c.inter/totalInterD; const len=frac*C; donut+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c.color}" stroke-width="22" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})"/>`; off+=len; });
-  const legend=byCol.map(c=>`<span><i style="background:${c.color}"></i>${c.name.slice(2)} ${totalInterD?Math.round(c.inter/totalInterD*100):0}%</span>`).join('');
+  const legend=byCol.map(c=>`<span><i style="background:${c.color}"></i>${shortColName(c)} ${totalInterD?Math.round(c.inter/totalInterD*100):0}%</span>`).join('');
   const donutSvg=`<svg viewBox="0 0 180 180" width="100%" style="max-height:200px">${donut}<text x="90" y="86" text-anchor="middle" font-size="13" fill="#8A8594">总互动</text><text x="90" y="104" text-anchor="middle" font-size="16" fill="#2E2A36" font-weight="700">${fmt(totalInter)}</text></svg>`;
 
   // 发布趋势 折线（近6月）
@@ -2935,7 +2602,7 @@ function renderData(){
   const maxRate=Math.max(1,...rateSorted.map(c=>c.interRate));
   const colRateBars=rateSorted.map(c=>{
     const wpct=Math.round(c.interRate/maxRate*100);
-    return `<div class="bar-row"><div class="bar-label" style="color:${c.color};font-weight:600">${c.name.slice(2)}</div><div class="bar-track"><div class="bar-fill" style="width:${wpct}%;background:${c.color}"></div></div><div class="bar-val">${c.interRate.toFixed(1)}%</div></div>`;
+    return `<div class="bar-row"><div class="bar-label" style="color:${c.color};font-weight:600">${shortColName(c)}</div><div class="bar-track"><div class="bar-fill" style="width:${wpct}%;background:${c.color}"></div></div><div class="bar-val">${c.interRate.toFixed(1)}%</div></div>`;
   }).join('');
 
   // ===== 形式对比（视频/图文 平均赞播比） =====
@@ -3163,7 +2830,7 @@ function titleVariantsHTML(w){
   const a=(w&&w.altTitles)||[];
   return `<div class="field"><label>标题候选 A/B（写 2 个备选，发布前挑打开率最高的）</label>
     <input id="f_title2" placeholder="候选标题 2（如：竹杖芒鞋轻胜马，谁怕？）" value="${w?esc(a[0]||''):''}">
-    <input id="f_title3" placeholder="候选标题 3（如：苏轼教我笑着淋雨）" value="${w?esc(a[1]||''):''}" style="margin-top:6px">
+    <input id="f_title3" placeholder="候选标题 3（如：写给正在慢慢来的你）" value="${w?esc(a[1]||''):''}" style="margin-top:6px">
   </div>`;
 }
 /* 按平台差异化文案（抖音口语 / 小红书情绪 / B站深度） */
@@ -3206,7 +2873,7 @@ function collectWorkExtras(rec){
 function closeModal(){ document.getElementById('overlay').classList.remove('show'); editing=null; }
 function openModal(html){ document.getElementById('modal').innerHTML=html; document.getElementById('overlay').classList.add('show'); refreshTagSuggest(); }
 
-function colOptions(sel){ return COLLECTIONS.map(c=>`<option value="${c.key}" ${c.key===sel?'selected':''}>${c.name}</option>`).join(''); }
+function colOptions(sel){ return cols().map(c=>`<option value="${c.key}" ${c.key===sel?'selected':''}>${c.name}</option>`).join(''); }
 function platChecks(sels){ return PLATFORMS.map(p=>`<label class="check ${sels&&sels.includes(p)?'on':''}"><input type="checkbox" value="${p}" ${sels&&sels.includes(p)?'checked':''} onchange="this.parentElement.classList.toggle('on',this.checked);refreshTagSuggest();renderPlatMetricsBox()">${p}</label>`).join(''); }
 /* ===== 各平台独立指标 ===== */
 function getPlatMetrics(w, plat){
@@ -3324,8 +2991,8 @@ function openWorkModal(id, prefillDate){
     <h3>${w?'编辑作品':'记录新作品'} <span style="font-size:12px;font-weight:500;color:var(--ink2)">· 防重复核心</span></h3>
     ${state.activeCol?`<div class="banner" style="margin-bottom:10px">🎯 本轮聚焦合集：${colOf(state.activeCol).name}</div>`:''}
     <div class="warn-box" id="dupWarn"></div>
-    <div class="field"><label>所属合集</label><select id="f_col" onchange="refreshTagSuggest()">${colOptions(w?w.collection:(state.activeCol||'碎语'))}</select></div>
-    <div class="field"><label>标题 / 文案主题</label><input id="f_title" value="${w?esc(w.title):''}" placeholder="如：苏轼《定风波》· 一蓑烟雨任平生" oninput="runCompliance()"></div>
+    <div class="field"><label>所属分类</label><select id="f_col" onchange="refreshTagSuggest()">${colOptions(w?w.collection:(defaultColKey()))}</select></div>
+    <div class="field"><label>标题 / 文案主题</label><input id="f_title" value="${w?esc(w.title):''}" placeholder="如：允许自己偶尔停滞" oninput="runCompliance()"></div>
     <div class="field"><label>文案 / 简介</label><textarea id="f_text" placeholder="一句文案或视频旁白…" oninput="runCompliance()">${w?esc(w.text):''}</textarea></div>
     ${titleVariantsHTML(w)}
     <div class="row2">
@@ -3338,7 +3005,7 @@ function openWorkModal(id, prefillDate){
     </div>
     <div class="field"><label>发布平台（多选）</label><div class="checks" id="f_plats">${platChecks(w?w.platforms:PLATFORMS)}</div><div class="item-sub" style="margin-top:2px;color:var(--ink2)">默认全平台同步发布，可按需取消勾选</div></div>
     ${metricsCollapseHTML(w?w.platforms:PLATFORMS, draft, !!(w&&workHasData(w)))}
-    <div class="field"><label>主题标签（用逗号分隔，用于查重）</label><input id="f_tags" value="${w?esc((w.tags||[]).join(', ')):''}" placeholder="如：古诗, 豁达, 苏轼" oninput="liveDupCheck()"></div>
+    <div class="field"><label>主题标签（用逗号分隔，用于查重）</label><input id="f_tags" value="${w?esc((w.tags||[]).join(', ')):''}" placeholder="如：治愈, 成长, 情绪" oninput="liveDupCheck()"></div>
     <div class="tag-suggest-box" id="tagSuggest"></div>
     ${platTextHTML(w)}
     ${complianceHTML()}
@@ -3366,7 +3033,7 @@ function saveWork(){
   const plats=[...document.querySelectorAll('#f_plats input:checked')].map(i=>i.value);
   const tags=get('f_tags').split(',').map(s=>s.trim()).filter(Boolean);
   const rec={
-    collection:get('f_col')||'碎语', title:get('f_title').trim(), text:get('f_text').trim(),
+    collection:get('f_col')||defaultColKey(), title:get('f_title').trim(), text:get('f_text').trim(),
     form:get('f_form')||'视频', date:get('f_date'), duration:get('f_dur').trim(), bgm:get('f_bgm').trim(),
     platforms:plats, tags,
     metrics:(syncMetricsInputsToDraft(), collectPlatMetrics(plats))
@@ -3386,7 +3053,7 @@ function openIdeaModal(id, prefillDate){
   const it=id? state.ideas.find(x=>x.id===id):null;
   const html=`
     <h3>${it?'编辑灵感 / 选题':'记一个灵感 / 选题'}</h3>
-    <div class="field"><label>所属合集</label><select id="i_col">${colOptions(it?it.collection:'碎语')}</select></div>
+    <div class="field"><label>所属分类</label><select id="i_col">${colOptions(it?it.collection:defaultColKey())}</select></div>
     <div class="field"><label>内容（一句话灵感或选题）</label><textarea id="i_content" placeholder="如：深夜散步时想到，城市的灯火也是一种陪伴">${it?esc(it.content):''}</textarea></div>
     <div class="field"><label>来源（可选）</label><input id="i_source" value="${it?esc(it.source):''}" placeholder="生活观察 / 书架 / 歌单…"></div>
     <div class="field"><label>状态</label><select id="i_status">
@@ -3403,7 +3070,7 @@ function openIdeaModal(id, prefillDate){
 function saveIdea(){
   const g=fieldVal;
   let st=Number(g('i_status')); if(!(st>=0 && st<STATUS.length)) st=0;
-  const rec={ collection:g('i_col')||'碎语', content:g('i_content').trim(), source:g('i_source').trim(),
+  const rec={ collection:g('i_col')||defaultColKey(), content:g('i_content').trim(), source:g('i_source').trim(),
     status:st, planDate:g('i_plan'), tags:g('i_tags').split(',').map(s=>s.trim()).filter(Boolean) };
   if(!rec.content){ alert('请填写内容'); return; }
   const eid = editing && editing.id ? editing.id : null;
@@ -3425,7 +3092,7 @@ function publishFromIdea(id){
     <h3>从灵感发布为作品</h3>
     <div class="banner" style="margin-bottom:10px">📎 已按灵感自动匹配：合集「<b>${colOf(it.collection).name}</b>」· 标签 · 文案来源（可直接保存，下拉可改合集）</div>
     <div class="warn-box" id="dupWarn"></div>
-    <div class="field"><label>所属合集（已按灵感自动匹配）</label><select id="f_col" onchange="refreshTagSuggest()">${colOptions(it.collection||state.activeCol||COLLECTIONS[0].key)}</select></div>
+    <div class="field"><label>所属分类（已按灵感自动匹配）</label><select id="f_col" onchange="refreshTagSuggest()">${colOptions(it.collection||state.activeCol||cols()[0].key)}</select></div>
     <div class="field"><label>标题 / 文案主题（给发布的视频或图文起一个标题）</label><input id="f_title" value="" placeholder="如：深夜的城市灯火，也是一种陪伴" oninput="liveDupCheck();runCompliance()"></div>
     <div class="src-prev">💡 灵感来源：<b>${esc(it.content)}</b>${it.source?` · 来源「<b>${esc(it.source)}</b>」`:''}</div>
     <div class="field"><label>文案 / 简介（已带入灵感内容，可补充旁白）</label><textarea id="f_text" placeholder="补充视频旁白或文案…" oninput="runCompliance()">${esc(it.content)}</textarea>
@@ -3454,7 +3121,7 @@ function saveWorkFromIdea(ideaId){
   const get=fieldVal;
   const plats=[...document.querySelectorAll('#f_plats input:checked')].map(i=>i.value);
   const tags=get('f_tags').split(',').map(s=>s.trim()).filter(Boolean);
-  const rec={ id:uid(), collection:get('f_col')||'碎语', title:get('f_title').trim(), text:get('f_text').trim(),
+  const rec={ id:uid(), collection:get('f_col')||defaultColKey(), title:get('f_title').trim(), text:get('f_text').trim(),
     form:get('f_form')||'视频', date:get('f_date'), duration:get('f_dur').trim(), bgm:get('f_bgm').trim(),
     platforms:plats, tags, metrics:(syncMetricsInputsToDraft(), collectPlatMetrics(plats)), createdAt:Date.now() };
   summarizeToMain(rec);
@@ -3560,7 +3227,7 @@ async function cloudPush(){
   try{
     let sha = cloud.lastSha;
     if(!sha){ try{ const r=await ghFetch(url,'GET'); if(r&&r.sha) sha=r.sha; }catch(e){} }
-    const res = await ghFetch(url,'PUT', { message:'sync 晚风予言工作台 '+new Date().toISOString(), content:content, sha: sha||undefined });
+    const res = await ghFetch(url,'PUT', { message:'sync 文案创作工作台 '+new Date().toISOString(), content:content, sha: sha||undefined });
     if(res && res.content && res.content.sha){ cloud.lastSha=res.content.sha; }
     cloud.lastSync=nowHM(); saveCloud();
     setCloudStatus('已上传到云端 · '+cloud.lastSync,'ok');
@@ -3721,7 +3388,7 @@ async function autoPushHotJson(opts){
     /* 1) 现有精选骨架（tag 不为「实时」的稳定内容） */
     let base = [];
     try{ const items = await fetchHotJson(); base = (items||[]).filter(it=> (it&&it.tag)!=='实时'); }catch(e){ base = []; }
-    if(!base.length){ base = safeArr(state.hotTopics).filter(h=>!h.live).map(h=>({title:h.title,col:(h.col&&h.col.name)||'碎语',plat:'',tag:(h.tags&&h.tags[0])||'',angle:h.angle||''})); }
+    if(!base.length){ base = safeArr(state.hotTopics).filter(h=>!h.live).map(h=>({title:h.title,col:(h.col&&h.col.name)||defaultColKey(),plat:'',tag:(h.tags&&h.tags[0])||'',angle:h.angle||''})); }
     /* 2) 当日实时热榜（最佳努力，失败不影响骨架） */
     let fresh = [];
     try{
@@ -3730,13 +3397,13 @@ async function autoPushHotJson(opts){
       (Array.isArray(live)?live:[]).slice(0,8).forEach(t=>{
         const title = String((t&&(t.title||t.t))||'').trim();
         if(!title || seen.has(title)) return; seen.add(title);
-        fresh.push({ title:title, col:'碎语', plat:String((t&&t.plat)||''), tag:'实时', angle:'实时热点钩子 · 网友正在讨论，可切入你的治愈系视角' });
+        fresh.push({ title:title, col:defaultColKey(), plat:String((t&&t.plat)||''), tag:'实时', angle:'实时热点钩子 · 网友正在讨论，可切入你的治愈系视角' });
       });
     }catch(e){ console.warn('[autoPushHot] 实时热榜获取失败，仅更新精选骨架：', e&&e.message); }
     /* 3) 合并，去重，限量（骨架稳定 + 实时每日刷新，总量封顶 40） */
     const seen2 = new Set(); const merged = [];
     base.concat(fresh).forEach(it=>{ const k=(it&&it.title)||''; if(!k || seen2.has(k)) return; seen2.add(k); merged.push(it); });
-    const payload = { updatedAt: todayStr(), note:'晚风予言 · 每日自动更新热点库（GitHub raw 托管）', items: merged.slice(0,40) };
+    const payload = { updatedAt: todayStr(), note:'文案创作工作台 · 每日自动更新热点库（GitHub raw 托管）', items: merged.slice(0,40) };
     /* 4) 推回仓库（取 sha 后 PUT，复用云同步 PAT）。
        同时写 data/hot.json（仓根，raw 容错首源）与 wfyy/hot.json（Pages 同域 ./hot.json），
        让 GitHub Pages 版也每天自动换新，与出差/拼豆托管一致。 */
@@ -3832,7 +3499,7 @@ function exportJSON(){
   const blob=new Blob([data],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
-  a.href=url; a.download='晚风予言创作台_备份_'+todayStr()+'.json';
+  a.href=url; a.download='文案创作工作台_备份_'+todayStr()+'.json';
   document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 }
 function importJSON(e){
@@ -3971,7 +3638,7 @@ function buildImpPreviewFromPaste(){
 function rowToRec(row, map, srcPlat){
   const col=k=> (map[k]>=0)?(row[map[k]]||'').trim():'';
   let collection=col('collection');
-  if(!COLLECTIONS.some(c=>c.key===collection)) collection='碎语';
+  if(!cols().some(c=>c.key===collection)) collection=defaultColKey();
   const title=col('title');
   if(!title) return null;
   let form=col('form'); if(form!=='视频'&&form!=='图文') form='视频';
@@ -4051,11 +3718,11 @@ function importWorks(skip){
 function downloadImpTemplate(){
   const head='合集,标题,形式,发布平台,发布日期,播放,点赞,收藏,评论,转发,时长,BGM,标签,作品链接';
   /* 多值单元格（发布平台）必须加引号，否则列会错位 */
-  const demo='碎语,"示例：后来，我总算学会了如何去爱",视频,"抖音,小红书",2026-08-01,12000,800,300,50,30,1:05,遇见,治愈 遗憾,https://v.douyin.com/example';
+  const demo=defaultColKey()+',"示例：把普通日子过成喜欢的样子",视频,"抖音,小红书",2026-08-01,12000,800,300,50,30,1:05,遇见,治愈 遗憾,https://v.douyin.com/example';
   const csv='\uFEFF'+head+'\r\n'+demo+'\r\n';
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob);
-  const a=document.createElement('a'); a.href=url; a.download='晚风予言_导入模板.csv';
+  const a=document.createElement('a'); a.href=url; a.download='文案创作工作台_导入模板.csv';
   document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 }
 function openImportModal(){
@@ -4086,7 +3753,11 @@ function switchTab(tab){
 }
 
 /* 合集筛选已合并进数量统计条，无需独立下拉 */
-function initFilters(){}
+function initFilters(){
+  const keys=new Set(cols().map(c=>c.key));
+  if(state.workColFilter && !keys.has(state.workColFilter)) state.workColFilter='';
+  if(state.matColFilter && !keys.has(state.matColFilter)) state.matColFilter='';
+}
 function renderAll(){ renderToday(); renderWorks(); renderIdeas(); renderMaterials(); renderData(); renderCalendar(); }
 
 /* 内联 onclick 只允许调用 act(动作名, 编码id)，动作白名单在此登记 */
@@ -4192,7 +3863,7 @@ function renderBatchBar(){
   document.body.classList.toggle('batching', !!k);
   if(!k){ bar.classList.remove('show'); bar.innerHTML=''; return; }
   const b=BATCH[k];
-  const colOpts=COLLECTIONS.map(c=>`<option value="${c.key}">${esc(c.name)}</option>`).join('');
+  const colOpts=cols().map(c=>`<option value="${c.key}">${esc(c.name)}</option>`).join('');
   bar.innerHTML=`
     <b style="font-size:13px">已选 ${b.sel.size} 条</b>
     <button class="mini" onclick="batchAll('${k}',true)">全选本页</button>
@@ -4251,6 +3922,7 @@ window.addEventListener('unhandledrejection', function(e){ console.warn('[未处
 
 try{
   load();
+  if(window.__wfyyMigrateMsg){ try{ flashToast(window.__wfyyMigrateMsg); }catch(e){} delete window.__wfyyMigrateMsg; }
   initFilters();
   renderAll();
   booted = true;
