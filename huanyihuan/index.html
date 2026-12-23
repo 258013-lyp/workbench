@@ -272,9 +272,12 @@
 
       <div class="ledger-toolbar">
         <span class="ledger-section-title">流水明细</span>
-        <div class="ledger-modes" id="ledgerModes">
-          <button class="is-on" data-mode="list" type="button">列表</button>
-          <button data-mode="cal" type="button">日历</button>
+        <div class="ledger-toolbar-actions">
+          <button class="ledger-import-btn" id="btnGoImport" type="button" aria-label="导入微信支付宝账单">导入账单</button>
+          <div class="ledger-modes" id="ledgerModes">
+            <button class="is-on" data-mode="list" type="button">列表</button>
+            <button data-mode="cal" type="button">日历</button>
+          </div>
         </div>
       </div>
       <div class="ledger-filters" id="ledgerFilters">
@@ -415,6 +418,7 @@
       </div>
       <div class="panel" id="tplManagePanel">
         <p class="panel-title">常用账</p>
+        <p class="panel-note">点首页的常用账，金额和分类会自动填好，再点「记下这一笔」就行。想让它每月自动提醒，把右边的「每月」打开、设好日期——那就是固定账。</p>
         <div id="tplManageList"></div>
       </div>
       <div class="panel" id="goalPanel">
@@ -428,9 +432,9 @@
         <button class="btn btn-link" id="btnClearGoal" type="button" hidden>取消目标</button>
       </div>
       <div class="panel" id="billPanel">
-        <p class="panel-title">从账单导入</p>
-        <textarea id="billText" rows="4" placeholder="粘贴支付宝 / 微信账单文本或 CSV"></textarea>
-        <button class="btn btn-ghost btn-wide" id="btnImportBills" type="button">导入这些记录</button>
+        <p class="panel-title">从微信 / 支付宝账单导入</p>
+        <p class="panel-note">支持 CSV / TXT 账单文件，也能直接粘贴账单内容。</p>
+        <button class="btn btn-ghost btn-wide" id="btnOpenImport" type="button">打开导入窗口</button>
       </div>
       <div class="panel">
         <div class="data-row"><span>数据只存在这台设备，不上传</span></div>
@@ -460,6 +464,24 @@
     <button class="sheet-close" id="cardClose">✕</button>
     <div class="share-card" id="shareCard"></div>
     <button class="btn btn-calm btn-wide" id="btnSaveCard">保存为图片</button>
+  </div>
+</div>
+
+<!-- 账单导入（弹层） -->
+<div class="sheet sheet-bottom" id="importSheet" hidden>
+  <div class="import-panel">
+    <div class="import-head">
+      <span class="import-grab"></span>
+      <h3>从微信 / 支付宝账单导入</h3>
+      <button class="import-close" id="btnImportClose" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="import-body">
+      <p class="bill-hint">导出账单（CSV / TXT）后选文件进来，或直接把账单内容粘贴到下面。导入前会让你确认，不会乱记。</p>
+      <input id="billFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
+      <button class="btn btn-ghost btn-wide" id="btnPickBillFile" type="button">选择账单文件</button>
+      <textarea id="billText" rows="5" placeholder="每行一笔，例如：2026-11-20  星巴克  -35"></textarea>
+      <button class="btn btn-calm btn-wide" id="btnImportBills" type="button">导入这些记录</button>
+    </div>
   </div>
 </div>
 

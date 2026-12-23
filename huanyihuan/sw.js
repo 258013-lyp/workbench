@@ -1,4 +1,4 @@
-const CACHE = 'bibiqing-v3';
+const CACHE = 'bibiqing-v4';
 const ASSETS = [
   './',
   './index.html',

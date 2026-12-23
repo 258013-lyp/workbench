@@ -130,7 +130,7 @@
     const guessed = S.inferTemplates(data).filter(g => !saved.some(t => t.name === g.name)).slice(0, 3);
     if (!saved.length && !guessed.length) { row.hidden = true; row.innerHTML = ''; return; }
     row.hidden = false;
-    row.innerHTML =
+    row.innerHTML = '<span class="tpl-cap">常用 · 点一下填入</span>' +
       saved.map(t => '<span class="tpl-item"><button class="tpl-chip" type="button" data-tpl="' + t.id + '">' + esc(t.name) + '</button>' +
         '<button class="tpl-del" type="button" data-tpl-del-home="' + t.id + '" aria-label="删除常用账">×</button></span>').join('') +
       guessed.map((g, i) => '<button class="tpl-chip guess" type="button" data-guess="' + i + '">＋' + esc(g.name) + '</button>').join('');
@@ -1081,6 +1081,27 @@
     S.clearGoal(data); S.save(data);
     fillSettings(); renderGoal(); toast('目标取消了');
   });
+  // 账单导入弹层：打开 / 关闭（✕、遮罩、ESC）
+  function openImport() { $('#importSheet').hidden = false; }
+  function closeImport() { $('#importSheet').hidden = true; $('#billText').value = ''; }
+  $('#btnGoImport').addEventListener('click', openImport);
+  $('#btnOpenImport').addEventListener('click', openImport);
+  $('#btnImportClose').addEventListener('click', closeImport);
+  $('#importSheet').addEventListener('click', e => { if (e.target.id === 'importSheet') closeImport(); });
+  // 选择账单文件，读进文本框（CSV / TXT）
+  $('#btnPickBillFile').addEventListener('click', () => $('#billFile').click());
+  $('#billFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      $('#billText').value = String(reader.result || '');
+      toast('账单读好了，看看下面的记录');
+    };
+    reader.onerror = () => toast('文件没读出来，试试直接粘贴');
+    reader.readAsText(f);
+    e.target.value = '';
+  });
   $('#btnImportBills').addEventListener('click', () => {
     const text = ($('#billText').value || '').trim();
     if (!text) { toast('先粘贴账单内容'); return; }
@@ -1089,10 +1110,10 @@
     if (!confirm('读到 ' + rows.length + ' 条记录，导入到账本？')) return;
     rows.forEach(r => data.records.push(Object.assign({ id: S.uid(), note: '', emotion: null }, r)));
     S.save(data);
-    $('#billText').value = '';
+    closeImport();
     renderPiggy(); renderTemplates(); renderWishes(); updateTopStat();
     renderHeld(); renderPortrait();
-    toast('导进来了');
+    toast('导进来了 ' + rows.length + ' 笔');
   });
   $('#btnImport').addEventListener('click', () => $('#importFile').click());
   $('#importFile').addEventListener('change', e => {
@@ -1258,6 +1279,15 @@
   $('#tabbar').addEventListener('click', e => {
     const b = e.target.closest('.tab');
     if (b) switchView(b.dataset.view);
+  });
+
+  /* ---------- ESC 关闭所有弹层 ---------- */
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const open = $$('.sheet:not([hidden])');
+    if (!open.length) return;
+    open.forEach(s => { s.hidden = true; });
+    if ($('#billText')) $('#billText').value = '';
   });
 
   /* ---------- 启动 ---------- */
