@@ -439,8 +439,8 @@
       </div>
     </div>
     <div class="head-actions">
-      <button class="btn btn-ghost" onclick="openColModal()" title="自定义分类：新增、改名、换色、排序、删除">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.5"/></svg>分类管理
+      <button class="btn btn-ghost" onclick="openColModal()" title="自定义分类与素材类型：新增、改名、换色、排序、删除">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.5"/></svg>分类/类型
       </button>
       <button class="btn btn-ghost" onclick="exportJSON()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>导出
@@ -503,9 +503,9 @@
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
         <b style="font-size:14px;color:var(--orange)">查重助手</b>
-        <span style="font-size:12px;color:var(--ink2)">输入主题 / 金句，看是否发过</span>
+        <span style="font-size:12px;color:var(--ink2)">输入主题 / 文案，看是否发过</span>
       </div>
-      <input id="dedupInput" placeholder="例如：一句想发过的金句 / 主题词" oninput="runDedup()">
+      <input id="dedupInput" placeholder="例如：一句想发过的文案 / 主题词" oninput="runDedup()">
       <div class="dedup-result" id="dedupResult"></div>
     </div>
 
@@ -563,7 +563,7 @@
   <section class="panel" id="panel-materials">
     <div class="banner">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
-      素材库是你的「弹药池」：把散落的句子 / 灵感 / 金句存进来；做成作品后标记「已用」，既避免反复用同一句，也防重复收藏。
+      素材库是你的「弹药池」：把散落的文案 / 灵感 / 句子存进来；做成作品后标记「已用」，既避免反复用同一句，也防重复收藏。
     </div>
     <div class="toolbar">
       <div class="search">
@@ -641,7 +641,13 @@ const PLAT_METRICS = {
 let dataPlat='全部', workPlat='全部'; // 看板 / 作品库 的平台视图状态（不持久化）
 const STATUS = ['灵感','选题中','已排期','已发布'];
 const STATUS_CLASS = ['st-0','st-1','st-2','st-3'];
-const MAT_TYPES = ['金句','文案','其它'];
+const DEFAULT_MAT_TYPE = '文案';
+function matTypes(){
+  return (state && Array.isArray(state.matTypes) && state.matTypes.length) ? state.matTypes : [DEFAULT_MAT_TYPE];
+}
+function matTypeOptions(sel){
+  return matTypes().map(t=>`<option value="${esc(t)}" ${t===sel?'selected':''}>${esc(t)}</option>`).join('');
+}
 const TAG_FETCHED = '2026-08-25';
 function TAG_SEED(){ return []; }
 const PLAT_MAP={weibo:'微博',douyin:'抖音',zhihu:'知乎',baidu:'百度',hot:'热榜',toutiao:'头条',bilibili:'B站',xiaohongshu:'小红书'};
@@ -970,10 +976,12 @@ function load(){
       works: safeArr(d.works), ideas: safeArr(d.ideas), materials: safeArr(d.materials),
       hotTopics: safeArr(d.hotTopics), tagPool: safeArr(d.tagPool),
       activeCol: d.activeCol||null, tagUpdated: d.tagUpdated||null,
-      collections: safeArr(d.collections), migratedV2: !!d.migratedV2, migratedV3: !!d.migratedV3
+      collections: safeArr(d.collections), matTypes: safeArr(d.matTypes),
+      migratedV2: !!d.migratedV2, migratedV3: !!d.migratedV3, migratedV4: !!d.migratedV4
     };
   }
   migrateCollections();
+  migrateMatTypes();
   if(!state.hotTopics || !state.hotTopics.length) state.hotTopics = HOT_SEED();
   if(!state.tagPool || !state.tagPool.length) state.tagPool = TAG_SEED();
   if(state.activeCol===undefined) state.activeCol=null;
@@ -1005,7 +1013,7 @@ function todayStr(){ const d=new Date(); const m=String(d.getMonth()+1).padStart
 
 /* ============ 示例数据 ============ */
 function sampleData(){
-  return { works:[], ideas:[], materials:[], collections:defaultCollections(), migratedV2:true, migratedV3:true };
+  return { works:[], ideas:[], materials:[], collections:defaultCollections(), matTypes:[DEFAULT_MAT_TYPE], migratedV2:true, migratedV3:true, migratedV4:true };
 }/* ============ 工具 ============ */
 /* ============ 分类引擎（动态 · 用户自定义） ============ */
 function cols(){
@@ -1079,7 +1087,45 @@ function migrateCollections(){
     window.__wfyyMigrateMsg = '已清理预设分类：删除 '+removed+' 条，合并碎语/心事 '+merged+' 条；分类现在完全由你自定义';
   }
 }
-/* ===== 分类管理弹窗 ===== */
+/* 一次性升级（v4）：素材类型默认只保留「文案」，历史类型统一归到「文案」；
+   之后用户可在「分类/类型」里按需自定义类型。 */
+function migrateMatTypes(){
+  if(state.migratedV4) return;
+  const prev=safeArr(state.matTypes).filter(t=>t&&typeof t==='string').map(t=>t.trim()).filter(Boolean);
+  state.matTypes = prev.length ? [...new Set(prev)] : [DEFAULT_MAT_TYPE];
+  const allowed=new Set(state.matTypes);
+  state.materials.forEach(m=>{ if(m && (!m.type || !allowed.has(m.type))) m.type=state.matTypes[0]; });
+  state.migratedV4=true;
+  try{ save(); }catch(e){}
+}
+function matTypeManageRows(){
+  const counts={};
+  safeArr(state.materials).forEach(m=>{ const t=m&&m.type; if(t) counts[t]=(counts[t]||0)+1; });
+  return matTypes().map(t=>`<div class="col-manage-row" data-type="${esc(t)}">
+    <input class="mt-name" value="${esc(t)}" placeholder="类型名称" maxlength="12">
+    <span class="cm-count">${counts[t]||0} 条</span>
+    <button class="mini cm-up" onclick="moveColRow(this,-1)" title="上移">↑</button>
+    <button class="mini cm-down" onclick="moveColRow(this,1)" title="下移">↓</button>
+    <button class="mini cm-del" onclick="removeMatTypeRow(this)" title="删除类型">✕</button>
+  </div>`).join('');
+}
+function addMatTypeRow(){
+  const box=document.getElementById('matTypeManageList'); if(!box) return;
+  const d=document.createElement('div'); d.className='col-manage-row'; d.dataset.type='';
+  d.innerHTML=`<input class="mt-name" value="" placeholder="新类型名称" maxlength="12">
+    <span class="cm-count">0 条</span>
+    <button class="mini cm-up" onclick="moveColRow(this,-1)" title="上移">↑</button>
+    <button class="mini cm-down" onclick="moveColRow(this,1)" title="下移">↓</button>
+    <button class="mini cm-del" onclick="removeMatTypeRow(this)" title="删除">✕</button>`;
+  box.appendChild(d);
+  const inp=d.querySelector('.mt-name'); if(inp) inp.focus();
+}
+function removeMatTypeRow(btn){
+  const box=document.getElementById('matTypeManageList');
+  if(box.children.length<=1){ flashToast('至少保留一个素材类型'); return; }
+  btn.closest('.col-manage-row').remove();
+}
+/* ===== 分类与类型管理弹窗 ===== */
 function colManageRows(){
   const counts = {works:{}, ideas:{}, materials:{}};
   ['works','ideas','materials'].forEach(k=> safeArr(state[k]).forEach(x=>{ const c=x&&x.collection; if(c) counts[k][c]=(counts[k][c]||0)+1; }));
@@ -1097,14 +1143,20 @@ function colManageRows(){
 }
 function openColModal(){
   const html=`
-    <h3>分类管理 <span style="font-size:12px;font-weight:500;color:var(--ink2)">· 由你自己定义与整理</span></h3>
+    <h3>分类与素材类型 <span style="font-size:12px;font-weight:500;color:var(--ink2)">· 由你自己定义与整理</span></h3>
     <div class="warn-box show" style="margin-bottom:12px">分类完全由你掌控：新增、改名、换色、排序都可以。删除分类时，其下内容会自动移到另一个分类，不会丢失。</div>
     <div class="banner" style="margin-bottom:10px">💾 分类清单随数据一起保存在本机与云同步中，可在手机 / 电脑间保持一致</div>
     <div id="colManageList">${colManageRows()}</div>
     <button class="btn btn-soft" style="margin-top:8px" onclick="addColRow()">＋ 新增分类</button>
+    <div style="height:1px;background:var(--line);margin:16px 0"></div>
+    <div style="font-size:14px;font-weight:700;margin-bottom:6px">素材类型</div>
+    <div class="item-sub" style="margin-bottom:8px">默认只有「文案」；需要其他类型时自己新增，可改名、排序、删除。删除或改名时，已存素材会自动同步，不会丢失。</div>
+    <div id="matTypeManageList">${matTypeManageRows()}</div>
+    <button class="btn btn-soft" style="margin-top:8px" onclick="addMatTypeRow()">＋ 新增素材类型</button>
+
     <div class="modal-actions">
       <button class="btn btn-line" onclick="closeModal()">取消</button>
-      <button class="btn btn-primary" onclick="saveColModal()">保存分类</button>
+      <button class="btn btn-primary" onclick="saveColModal()">保存设置</button>
     </div>`;
   openModal(html);
 }
@@ -1155,11 +1207,36 @@ function saveColModal(){
     state.tagPool=safeArr(state.tagPool).filter(x=>x && !rm.has(x.col));
     if(rm.has(state.activeCol)) state.activeCol=null;
   }
+  /* 素材类型：与分类一起保存 */
+  const tRows=[...document.querySelectorAll('#matTypeManageList .col-manage-row')];
+  const typeNames=new Set(); const nextTypes=[];
+  const renameMap={};
+  for(const r of tRows){
+    const name=(r.querySelector('.mt-name').value||'').trim();
+    if(!name){ flashToast('素材类型名称不能为空'); return; }
+    if(typeNames.has(name)){ flashToast('素材类型不能重复：'+name); return; }
+    typeNames.add(name); nextTypes.push(name);
+    if(r.dataset.type && r.dataset.type!==name) renameMap[r.dataset.type]=name;
+  }
+  if(!nextTypes.length){ flashToast('至少保留一个素材类型'); return; }
+  const oldTypes=new Set(matTypes());
+  const removedTypes=[...oldTypes].filter(t=>!typeNames.has(t));
+  const fallbackType=nextTypes[0];
+  if(removedTypes.length){
+    const rm=new Set(removedTypes);
+    if(!confirm('将删除 '+removedTypes.length+' 个素材类型，原属这些类型的素材会自动归到「'+fallbackType+'」，内容不会丢失。确定继续？')) return;
+  }
+  safeArr(state.materials).forEach(m=>{
+    if(!m || !m.type) return;
+    if(removedTypes.length && removedTypes.includes(m.type)) m.type=fallbackType;
+    else if(renameMap[m.type]) m.type=renameMap[m.type];
+  });
+  state.matTypes=nextTypes;
   state.collections=next;
   save(); closeModal(); initFilters(); renderAll();
   if(typeof renderHotTopics==='function') renderHotTopics();
   if(document.getElementById('tagSuggest')) refreshTagSuggest();
-  flashToast('分类已保存（共 '+next.length+' 个）');
+  flashToast('分类与素材类型已保存');
 }
 
 function esc(s){ return (s||'').toString().replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
@@ -1691,7 +1768,7 @@ function renderMaterials(){
   list.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
   const box=document.getElementById('materialList');
   if(!list.length){
-    box.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><div>'+(q?'没有匹配的素材':'还没有素材，点「收素材」存一句金句 / 段落')+'</div></div>';
+    box.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><div>'+(q?'没有匹配的素材':'还没有素材，点「收素材」存一条文案 / 段落')+'</div></div>';
     return;
   }
   box.innerHTML=list.map(m=>{
@@ -1753,7 +1830,7 @@ function findSimilarMaterial(inputContent, excludeId){
 function openMaterialModal(id){
   editing={type:'material',id:id||null};
   const m=id? state.materials.find(x=>x.id===id):null;
-  const matTypeOpts = MAT_TYPES.map(t=>`<option value="${t}" ${(m&&m.type===t)||(!m&&'金句'===t)?'selected':''}>${t}</option>`).join('');
+  const matTypeOpts = matTypeOptions(m&&m.type?m.type:DEFAULT_MAT_TYPE);
   const html=`
     <h3>${m?'编辑素材':'收一条素材'} <span style="font-size:12px;font-weight:500;color:var(--ink2)">· 弹药池</span></h3>
     <div class="warn-box" id="matWarn"></div>
@@ -1761,7 +1838,7 @@ function openMaterialModal(id){
       <div class="field"><label>所属分类</label><select id="m_col">${colOptions(m?m.collection:defaultColKey())}</select></div>
       <div class="field"><label>素材类型</label><select id="m_type">${matTypeOpts}</select></div>
     </div>
-    <div class="field"><label>素材原文（金句 / 句子 / 段落）</label><textarea id="m_content" placeholder="如：把日子过轻，是一种慢慢来的勇气" oninput="liveMatCheck()">${m?esc(m.content):''}</textarea></div>
+    <div class="field"><label>素材原文（文案 / 句子 / 段落）</label><textarea id="m_content" placeholder="如：把日子过轻，是一种慢慢来的勇气" oninput="liveMatCheck()">${m?esc(m.content):''}</textarea></div>
     <div class="field"><label>出处 / 作者</label><input id="m_author" value="${m?esc(m.author):''}" placeholder="如：原创 / 书名 / 采访 / 生活观察"></div>
     <div class="field"><label>主题标签（逗号分隔）</label><input id="m_tags" value="${m?(m.tags||[]).join(', '):''}" placeholder="如：治愈, 成长, 情绪"></div>
     <div class="field"><label>灵感备注（可选）</label><input id="m_note" value="${m?esc(m.note):''}" placeholder="想做成什么主题 / 搭配什么 BGM…"></div>
