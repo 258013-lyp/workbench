@@ -1832,7 +1832,7 @@ function openMaterialModal(id){
   const m=id? state.materials.find(x=>x.id===id):null;
   const matTypeOpts = matTypeOptions(m&&m.type?m.type:DEFAULT_MAT_TYPE);
   const html=`
-    <h3>${m?'编辑素材':'收一条素材'} <span style="font-size:12px;font-weight:500;color:var(--ink2)">· 弹药池</span></h3>
+    <h3>${m?'编辑素材':'连续收素材'} <span style="font-size:12px;font-weight:500;color:var(--ink2)">${m?'· 弹药池':'· 连续录入中，点「取消」结束'}</span></h3>
     <div class="warn-box" id="matWarn"></div>
     <div class="row2">
       <div class="field"><label>所属分类</label><select id="m_col">${colOptions(m?m.collection:defaultColKey())}</select></div>
@@ -1845,7 +1845,7 @@ function openMaterialModal(id){
     <div class="field"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="m_used" ${m&&m.used?'checked':''} style="width:16px;height:16px;accent-color:var(--primary)"> 已用于作品</label></div>
     <div class="modal-actions">
       <button class="btn btn-line" onclick="closeModal()">取消</button>
-      <button class="btn btn-primary" id="m_save" onclick="saveMaterial()">${m?'保存':'存入素材库'}</button>
+      <button class="btn btn-primary" id="m_save" onclick="saveMaterial()">${m?'保存修改':'存入并继续下一条'}</button>
     </div>`;
   openModal(html);
   if(m) liveMatCheck();
@@ -1871,9 +1871,18 @@ function saveMaterial(){
     note:g('m_note').trim(), used:document.getElementById('m_used').checked };
   if(!rec.content){ alert('请填写素材原文'); return; }
   if(findSimilarMaterial(rec.content, editing.id).length){ liveMatCheck(); return; }
-  if(editing.id){ const i=state.materials.findIndex(x=>x.id===editing.id); state.materials[i]={...state.materials[i],...rec}; }
+  const isEdit=!!editing.id;
+  if(isEdit){ const i=state.materials.findIndex(x=>x.id===editing.id); state.materials[i]={...state.materials[i],...rec}; }
   else { rec.id=uid(); rec.createdAt=Date.now(); state.materials.unshift(rec); }
-  syncTagPoolFromSelf(rec.content, rec.author, rec.collection, rec.tags, Date.now()); save(); closeModal(); renderMaterials(); if(document.getElementById('tagSuggest')) refreshTagSuggest();
+  syncTagPoolFromSelf(rec.content, rec.author, rec.collection, rec.tags, Date.now()); save(); renderMaterials(); if(document.getElementById('tagSuggest')) refreshTagSuggest();
+  if(isEdit){ closeModal(); flashToast('素材已更新'); return; }
+  /* 连续录入：不关闭弹窗，清空本条内容，保留分类与类型，方便直接收下一条不同素材 */
+  editing={type:'material',id:null};
+  ['m_content','m_author','m_tags','m_note'].forEach(id=>{const el=document.getElementById(id); if(el) el.value='';});
+  const used=document.getElementById('m_used'); if(used) used.checked=false;
+  liveMatCheck();
+  const ta=document.getElementById('m_content'); if(ta) ta.focus();
+  flashToast('已存入，可继续收下一条；点「取消」结束');
 }
 function toggleUsed(id){
   const m=state.materials.find(x=>x.id===id); if(!m)return;
