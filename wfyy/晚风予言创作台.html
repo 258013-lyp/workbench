@@ -167,6 +167,13 @@
   .st-2{background:var(--accent-soft);color:var(--orange)} /* 已排期 */
   .st-3{background:var(--green-soft);color:var(--green)}   /* 已发布 */
 
+  /* 素材库视图切换：未发布 / 已发布 */
+  .seg{display:flex;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 10px}
+  .seg-btn{flex:1;border:none;background:transparent;border-radius:9px;padding:9px 10px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+  .seg-btn.active{background:#fff;color:var(--primary);box-shadow:var(--shadow)}
+  .seg-n{font-size:11px;font-weight:700;background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:1px 7px}
+  .seg-btn.active .seg-n{background:var(--primary);color:#fff}
+
   /* charts */
   .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .chart-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
@@ -689,6 +696,10 @@
     <div class="banner">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
       素材库是你的「弹药池」：把散落的文案 / 灵感 / 句子存进来；做成作品后标记「已用」，既避免反复用同一句，也防重复收藏。
+    </div>
+    <div class="seg" id="matSeg">
+      <button class="seg-btn active" data-v="unpub" onclick="setMatView('unpub')">未发布 <span class="seg-n" id="matUnpubN">0</span></button>
+      <button class="seg-btn" data-v="pub" onclick="setMatView('pub')">已发布 <span class="seg-n" id="matPubN">0</span></button>
     </div>
     <div class="toolbar">
       <div class="search">
@@ -2382,6 +2393,19 @@ function textSim(a,b){
   return Math.max(contain, jaccard);
 }
 /* ============ 素材库 ============ */
+let matView='unpub'; // 视图状态：未发布 / 已发布，不持久化
+function setMatView(v){ matView=v; renderMaterials(); }
+/* 作品库顺序索引：与 renderWorks() 一致（发布日期倒序，同日期保持 works 数组顺序） */
+function workOrderMap(){
+  const map=new Map();
+  safeArr(state.works).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach((w,i)=>map.set(w.id,i));
+  return map;
+}
+function matWorkRank(m, order){
+  const ws=safeArr(state.works).filter(x=>x.origin&&x.origin.kind==='material'&&x.origin.refId===m.id);
+  if(!ws.length) return 1e9;
+  return Math.min(...ws.map(w=>order.has(w.id)?order.get(w.id):1e8));
+}
 function renderMaterials(){
   searchClearToggle('mat');
   const cf=(state.matColFilter)||'';
@@ -2397,21 +2421,26 @@ function renderMaterials(){
     (m.tags||[]).join(' ').toLowerCase().includes(q) ||
     colOf(m.collection).name.toLowerCase().includes(q)
   );
-  list.sort((a,b)=>{
-    const au = a.used?1:0, bu = b.used?1:0;
-    if(au!==bu) return au-bu;            // 未发(0)在前，已发(1)在后
-    return (b.createdAt||0)-(a.createdAt||0);
-  });
-  BATCH.mat.list=list.map(m=>m.id); batchBtnSync('mat');
+  const order=workOrderMap();
+  const unpub=list.filter(m=>!m.used).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const pub=list.filter(m=>m.used).sort((a,b)=>
+    (matWorkRank(a,order)-matWorkRank(b,order)) || ((b.createdAt||0)-(a.createdAt||0))
+  );
+  const uEl=document.getElementById('matUnpubN'), pEl=document.getElementById('matPubN');
+  if(uEl) uEl.textContent=unpub.length;
+  if(pEl) pEl.textContent=pub.length;
+  document.querySelectorAll('#matSeg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.v===matView));
+  const show=matView==='pub'?pub:unpub;
+  BATCH.mat.list=show.map(m=>m.id); batchBtnSync('mat');
   const matFunnelEl=document.getElementById('matFunnel');
   if(q || cf){ if(matFunnelEl) matFunnelEl.innerHTML=''; }   // 搜索 / 按合集筛选时，隐藏漏斗，避免挤占搜索结果查看空间
   else if(matFunnelEl) renderMatFunnel();
   const box=document.getElementById('materialList');
-  if(!list.length){
-    box.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><div>'+(q?'没有匹配的素材':'还没有素材，点「收素材」存一句歌词 / 金句 / 其它')+'</div></div>';
+  if(!show.length){
+    box.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><div>'+(matView==='pub'?'还没有已发布作品':(q?'没有匹配的素材':'还没有未发布素材，点「收素材」存一条文案 / 句子'))+'</div></div>';
     return;
   }
-  box.innerHTML=list.map(m=>{
+  const card=m=>{
     const c=colOf(m.collection);
     const typeCls = m.used? 'background:var(--green-soft);color:var(--green)' : '';
     return `<div class="item">
@@ -2437,7 +2466,8 @@ function renderMaterials(){
         <button class="mini" onclick="act('delMaterial','${encId(m.id)}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>删除</button>
       </div>
     </div>`;
-  }).join('');
+  };
+  box.innerHTML=show.map(card).join('');
 }
 
 /* 素材查重：避免重复收藏同一句（相似即提醒，不要求完全一致） */
